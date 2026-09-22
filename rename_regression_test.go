@@ -69,3 +69,14 @@ func TestRelationRenameRefusesImplicitRangeVariableUses(t *testing.T) {
 	}
 	assertUnsafeRenameRefused(t, "CREATE VIEW V SQL SECURITY INVOKER AS SELECT 1 AS Id; SELECT V.Id FROM V", "VIEW V", "V")
 }
+
+func TestColumnRenameRefusesUnboundConsumers(t *testing.T) {
+	for _, sql := range []string{
+		"WITH T AS (SELECT 1 AS Old) SELECT Old FROM T",
+		"WITH T AS (SELECT 1 AS Old) SELECT T.Old FROM T",
+		"SELECT Old FROM (SELECT 1 AS Old) AS t",
+		"WITH T AS (SELECT 1 AS Old) SELECT t.Old FROM T AS t ORDER BY t.Old",
+	} {
+		t.Run(sql, func(t *testing.T) { assertUnsafeRenameRefused(t, sql, "AS Old", "Old") })
+	}
+}

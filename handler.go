@@ -1702,7 +1702,7 @@ func (h *Handler) PrepareRename(ctx context.Context, params *protocol.PrepareRen
 		}, nil
 	}
 	if site, ok := h.cteColumnIndexLocked(path, text).siteAtPosition(params.Position); ok {
-		if !site.binding.explicit {
+		if !site.binding.explicit || !h.columnRenameCompleteLocked(path, text, site.binding.name, site.binding.declarationRange, site.binding.referenceRanges) {
 			return nil, nil
 		}
 		return &protocol.PrepareRenameResult{
@@ -1711,7 +1711,7 @@ func (h *Handler) PrepareRename(ctx context.Context, params *protocol.PrepareRen
 		}, nil
 	}
 	if site, ok := h.derivedColumnIndexLocked(path, text).siteAtPosition(params.Position); ok {
-		if !site.binding.explicit {
+		if !site.binding.explicit || !h.columnRenameCompleteLocked(path, text, site.binding.name, site.binding.declarationRange, site.binding.referenceRanges) {
 			return nil, nil
 		}
 		return &protocol.PrepareRenameResult{
@@ -1781,7 +1781,7 @@ func (h *Handler) Rename(ctx context.Context, params *protocol.RenameParams) (*p
 		}, nil
 	}
 	if site, ok := h.cteColumnIndexLocked(path, text).siteAtPosition(params.Position); ok {
-		if !site.binding.explicit {
+		if !site.binding.explicit || !h.columnRenameCompleteLocked(path, text, site.binding.name, site.binding.declarationRange, site.binding.referenceRanges) {
 			return nil, nil
 		}
 		if site.binding.renameConflicts(params.NewName) {
@@ -1794,7 +1794,7 @@ func (h *Handler) Rename(ctx context.Context, params *protocol.RenameParams) (*p
 		}, nil
 	}
 	if site, ok := h.derivedColumnIndexLocked(path, text).siteAtPosition(params.Position); ok {
-		if !site.binding.explicit {
+		if !site.binding.explicit || !h.columnRenameCompleteLocked(path, text, site.binding.name, site.binding.declarationRange, site.binding.referenceRanges) {
 			return nil, nil
 		}
 		if site.binding.renameConflicts(params.NewName) {
@@ -1891,7 +1891,7 @@ func (h *Handler) LinkedEditingRange(ctx context.Context, params *protocol.Linke
 		}, nil
 	}
 	if site, ok := h.cteColumnIndexLocked(path, text).siteAtPosition(params.Position); ok {
-		if !site.binding.explicit {
+		if !site.binding.explicit || !h.columnRenameCompleteLocked(path, text, site.binding.name, site.binding.declarationRange, site.binding.referenceRanges) {
 			return nil, nil
 		}
 		ranges := make([]protocol.Range, 0, len(site.binding.referenceRanges)+1)
@@ -1906,7 +1906,7 @@ func (h *Handler) LinkedEditingRange(ctx context.Context, params *protocol.Linke
 		}, nil
 	}
 	if site, ok := h.derivedColumnIndexLocked(path, text).siteAtPosition(params.Position); ok {
-		if !site.binding.explicit {
+		if !site.binding.explicit || !h.columnRenameCompleteLocked(path, text, site.binding.name, site.binding.declarationRange, site.binding.referenceRanges) {
 			return nil, nil
 		}
 		ranges := make([]protocol.Range, 0, len(site.binding.referenceRanges)+1)

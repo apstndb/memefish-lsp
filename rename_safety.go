@@ -83,3 +83,17 @@ func relationRenameComplete(lex *sourceLexer, target string, sites []tableRefact
 	return nameOccurrencesCovered(newLexer(lex.File.FilePath, lex.File.Buffer), target,
 		lex.index.rangeByByteOffsets(0, len(lex.File.Buffer)), known)
 }
+
+func (h *Handler) columnRenameCompleteLocked(path, text, name string, declaration protocol.Range, references []protocol.Range) bool {
+	index := newTextIndex(text)
+	known := append([]protocol.Range{declaration}, references...)
+	for _, stmt := range h.parsedMap[path] {
+		r := nodeRange(index, stmt)
+		if rangeContains(r, declaration) {
+			// Consumer columns may be unqualified, implicitly qualified, or
+			// propagated through another query. Refuse unknown occurrences.
+			return nameOccurrencesCovered(newLexer(path, text), name, r, known)
+		}
+	}
+	return false
+}
