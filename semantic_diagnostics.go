@@ -260,7 +260,7 @@ func invalidOrdinalDiagnostic(
 		Message: fmt.Sprintf(
 			"%s ordinal %s is outside the select list of %d item(s).",
 			clause,
-			literal.SQL(),
+			displaySQL(literal),
 			selectItemCount,
 		),
 	}, true
@@ -335,7 +335,7 @@ func (h *Handler) diagnosticSchemaFingerprintLocked() string {
 			for _, column := range table.columns {
 				columnType := ""
 				if column.schemaType != nil {
-					columnType = column.schemaType.SQL()
+					columnType = displaySQL(column.schemaType)
 				}
 				entry.Columns = append(entry.Columns, diagnosticSchemaColumn{
 					Name: column.name.string(),

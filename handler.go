@@ -288,7 +288,10 @@ func (h *Handler) InlayHint(ctx context.Context, params *protocol.InlayHintParam
 						if parsed <= 0 || parsed > int64(len(names)) {
 							continue
 						}
-						name := cmp.Or(names[parsed-1], n.Results[parsed-1].SQL())
+						name := names[parsed-1]
+						if name == "" {
+							name = displaySQL(n.Results[parsed-1])
+						}
 						result = append(result, newInlayHint(lex, protocol.Parameter, expr.End(), "/* "+name+" */"))
 					}
 				}
@@ -1035,7 +1038,7 @@ func (h *Handler) aliasMemberCompletionItemsLocked(
 			}
 			detail := "column of " + binding.sourceTableName
 			if column.schemaType != nil {
-				detail = column.schemaType.SQL()
+				detail = displaySQL(column.schemaType)
 			}
 			items = append(items, protocol.CompletionItem{
 				Label:  name,
@@ -2205,7 +2208,7 @@ func (h *Handler) Hover(ctx context.Context, params *protocol.HoverParams) (resu
 			return &protocol.Hover{
 				Contents: protocol.MarkupContent{
 					Kind:  protocol.Markdown,
-					Value: "**Table** `" + relation.Name + "`\n\n```sql\n" + tableMatches[0].SQL() + "\n```",
+					Value: "**Table** `" + relation.Name + "`\n\n```sql\n" + displaySQL(tableMatches[0]) + "\n```",
 				},
 				Range: relation.Range,
 			}, nil
@@ -2233,7 +2236,7 @@ func (h *Handler) Hover(ctx context.Context, params *protocol.HoverParams) (resu
 	return &protocol.Hover{
 		Contents: protocol.MarkupContent{
 			Kind:  protocol.Markdown,
-			Value: "**Column** `" + match.TableName + "." + columnName + "`\n\n```sql\n" + match.Column.SQL() + "\n```",
+			Value: "**Column** `" + match.TableName + "." + columnName + "`\n\n```sql\n" + displaySQL(match.Column) + "\n```",
 		},
 		Range: columnRange,
 	}, nil

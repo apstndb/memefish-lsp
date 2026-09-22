@@ -115,7 +115,7 @@ func extractDDLFacts(index textIndex, statements []ast.Statement) documentFacts 
 				columnFact := tableColumnFact{
 					name:             columnName,
 					schemaType:       column.Type,
-					sql:              column.SQL(),
+					sql:              displaySQL(column),
 					declarationRange: nodeRange(index, column),
 					typeRange:        nodeRange(index, column.Type),
 				}
@@ -136,7 +136,7 @@ func extractDDLFacts(index textIndex, statements []ast.Statement) documentFacts 
 				columns, shapeKnown := extractQueryColumnFacts(index, node.Query)
 				facts.views = append(facts.views, viewFact{
 					name:             name,
-					sql:              node.SQL(),
+					sql:              displaySQL(node),
 					declarationRange: nodeRange(index, node),
 					columns:          columns,
 					shapeKnown:       shapeKnown,
@@ -184,7 +184,7 @@ func extractQueryColumnFacts(index textIndex, query ast.QueryExpr) ([]queryColum
 		sourceName, sourceRange := queryColumnSource(index, item)
 		columns = append(columns, queryColumnFact{
 			name:        ddlNameFromIdent(index, ident),
-			sql:         item.SQL(),
+			sql:         displaySQL(item),
 			explicit:    explicit,
 			sourceName:  sourceName,
 			sourceRange: sourceRange,
