@@ -2465,21 +2465,28 @@ func (h *Handler) SemanticTokensFull(ctx context.Context, params *protocol.Seman
 		tokens = append(tokens, newSemanticToken(lex, tok.Pos, tok.End, semTokType))
 	}
 
-	slices.SortFunc(tokens, func(a, b semanticToken) int {
-		return cmp.Or(cmp.Compare(a.Line, b.Line), cmp.Compare(a.Col, b.Col))
+	// Prefer the shortest span at each position. Stable ordering keeps AST
+	// classifications ahead of lexical tokens with identical coordinates.
+	slices.SortStableFunc(tokens, func(a, b semanticToken) int {
+		return cmp.Or(cmp.Compare(a.Line, b.Line), cmp.Compare(a.Col, b.Col), cmp.Compare(a.Length, b.Length))
 	})
 
 	var line, column int
+	previousLine, previousEnd := -1, 0
 	for _, token := range tokens {
-		// LSP semantic tokens are single-line. Multiline splitting is handled
-		// separately; never emit a byte-length token with invalid coordinates.
-		if !token.valid {
+		// Use a non-overlapping, single-line stream for all clients, including
+		// those that do not advertise optional overlap/multiline support.
+		if !token.valid || token.Length <= 0 {
 			continue
 		}
 		tokenNum, ok := h.tokenTypeMap[token.TokenType]
 		if !ok {
 			continue
 		}
+		if token.Line == previousLine && token.Col < previousEnd {
+			continue
+		}
+		previousLine, previousEnd = token.Line, token.Col+token.Length
 
 		var d_line, d_char int
 		if token.Line == line {
