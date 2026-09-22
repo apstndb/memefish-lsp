@@ -167,7 +167,7 @@ func collectViewRefactorSites(
 		}
 		return true
 	})
-	return sites, declarations, safe
+	return sites, declarations, safe && relationRenameComplete(lex, target, sites, ctes)
 }
 
 func (h *Handler) hasSimpleRelationDeclaration(name string) bool {

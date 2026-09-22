@@ -263,7 +263,7 @@ func collectTableRefactorSites(lex *sourceLexer, stmts []ast.Statement, target s
 			return true
 		})
 	}
-	return sites, declarations, safe
+	return sites, declarations, safe && relationRenameComplete(lex, target, sites, cteIndex{})
 }
 
 func isTableIdentityBoundary(alteration ast.TableAlteration) bool {

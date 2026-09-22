@@ -70,3 +70,16 @@ func (h *Handler) aliasRenameCompleteLocked(path, text string, binding *aliasBin
 	})
 	return nameOccurrencesCovered(newLexer(path, text), binding.name, nodeRange(index, statement), known)
 }
+
+func relationRenameComplete(lex *sourceLexer, target string, sites []tableRefactorSite, ctes cteIndex) bool {
+	known := make([]protocol.Range, 0, len(sites)+len(ctes.sites))
+	for _, site := range sites {
+		known = append(known, site.Range)
+	}
+	// View rename already excludes references bound to a local CTE.
+	for _, site := range ctes.sites {
+		known = append(known, site.range_)
+	}
+	return nameOccurrencesCovered(newLexer(lex.File.FilePath, lex.File.Buffer), target,
+		lex.index.rangeByByteOffsets(0, len(lex.File.Buffer)), known)
+}

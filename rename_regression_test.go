@@ -60,3 +60,12 @@ func TestAliasRenameRefusesUnboundReferences(t *testing.T) {
 		t.Run(sql, func(t *testing.T) { assertUnsafeRenameRefused(t, sql, "AS t", "t") })
 	}
 }
+
+func TestRelationRenameRefusesImplicitRangeVariableUses(t *testing.T) {
+	for _, query := range []string{"SELECT T.Id FROM T", "SELECT T FROM T", "SELECT * FROM T WHERE T IS NOT NULL"} {
+		t.Run(query, func(t *testing.T) {
+			assertUnsafeRenameRefused(t, "CREATE TABLE T (Id INT64) PRIMARY KEY(Id); "+query, "TABLE T", "T")
+		})
+	}
+	assertUnsafeRenameRefused(t, "CREATE VIEW V SQL SECURITY INVOKER AS SELECT 1 AS Id; SELECT V.Id FROM V", "VIEW V", "V")
+}
