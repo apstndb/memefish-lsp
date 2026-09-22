@@ -49,3 +49,14 @@ func TestRenameRejectsReservedKeywords(t *testing.T) {
 		t.Fatalf("valid name rejected: %#v, %v", edit, err)
 	}
 }
+
+func TestAliasRenameRefusesUnboundReferences(t *testing.T) {
+	for _, sql := range []string{
+		"SELECT t.Id FROM T AS t ORDER BY t.Id",
+		"SELECT t FROM T AS t",
+		"SELECT t.Id FROM T AS t WHERE t IS NOT NULL",
+		"SELECT t.Id FROM T AS t, t.Children AS child",
+	} {
+		t.Run(sql, func(t *testing.T) { assertUnsafeRenameRefused(t, sql, "AS t", "t") })
+	}
+}

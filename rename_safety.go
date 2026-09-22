@@ -1,0 +1,72 @@
+package main
+
+import (
+	"strings"
+
+	"github.com/apstndb/go-lsp-export/protocol"
+	"github.com/apstndb/gsqlutils"
+	"github.com/cloudspannerecosystem/memefish/ast"
+	"github.com/cloudspannerecosystem/memefish/token"
+)
+
+// Destructive edits require complete binding. This lexical check only rejects
+// uncovered occurrences; it never guesses new reference sites from spelling.
+func nameOccurrencesCovered(lex *sourceLexer, name string, within protocol.Range, known []protocol.Range) bool {
+	covered := make(map[protocol.Range]bool, len(known))
+	for _, r := range known {
+		covered[r] = true
+	}
+	for tok, err := range gsqlutils.LexerSeq(lex.Lexer) {
+		if err != nil {
+			return false
+		}
+		r := tokenRange(lex, tok.Pos, tok.End)
+		if comparePosition(r.Start, within.End) >= 0 {
+			break
+		}
+		if rangeContains(within, r) && tok.Kind == token.TokenIdent && strings.EqualFold(tok.AsString, name) && !covered[r] {
+			return false
+		}
+	}
+	return true
+}
+
+func (h *Handler) aliasRenameCompleteLocked(path, text string, binding *aliasBinding) bool {
+	index := newTextIndex(text)
+	var statement ast.Statement
+	for _, stmt := range h.parsedMap[path] {
+		if rangeContains(nodeRange(index, stmt), binding.declarationRange) {
+			statement = stmt
+			break
+		}
+	}
+	if statement == nil {
+		return false
+	}
+	var known []protocol.Range
+	for _, site := range h.aliasIndexLocked(path, text).sites {
+		known = append(known, site.range_)
+	}
+	// Explicit declarations and simple source relation names are not uses of
+	// the range variable. Multipart FROM paths may be implicit UNNEST uses.
+	inspectAST(statement, func(node ast.Node) bool {
+		var name *ast.Ident
+		switch n := node.(type) {
+		case *ast.AsAlias:
+			name = n.Alias
+		case *ast.TableName:
+			name = n.Table
+		case *ast.PathTableExpr:
+			if isSimplePath(n.Path) {
+				name = n.Path.Idents[0]
+			}
+		case *ast.CTE:
+			name = n.Name
+		}
+		if name != nil {
+			known = append(known, nodeRange(index, name))
+		}
+		return true
+	})
+	return nameOccurrencesCovered(newLexer(path, text), binding.name, nodeRange(index, statement), known)
+}

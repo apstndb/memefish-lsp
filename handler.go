@@ -1693,7 +1693,7 @@ func (h *Handler) PrepareRename(ctx context.Context, params *protocol.PrepareRen
 	}
 	aliases := h.aliasIndexLocked(path, text)
 	if site, ok := aliases.siteAtPosition(params.Position); ok {
-		if site.binding.ambiguous {
+		if site.binding.ambiguous || !h.aliasRenameCompleteLocked(path, text, site.binding) {
 			return nil, nil
 		}
 		return &protocol.PrepareRenameResult{
@@ -1768,7 +1768,7 @@ func (h *Handler) Rename(ctx context.Context, params *protocol.RenameParams) (*p
 	}
 	aliases := h.aliasIndexLocked(path, text)
 	if site, ok := aliases.siteAtPosition(params.Position); ok {
-		if site.binding.ambiguous {
+		if site.binding.ambiguous || !h.aliasRenameCompleteLocked(path, text, site.binding) {
 			return nil, nil
 		}
 		if aliases.renameConflicts(site.binding, params.NewName) {
@@ -1876,7 +1876,7 @@ func (h *Handler) LinkedEditingRange(ctx context.Context, params *protocol.Linke
 		return nil, nil
 	}
 	if site, ok := h.aliasIndexLocked(path, text).siteAtPosition(params.Position); ok {
-		if site.binding.ambiguous {
+		if site.binding.ambiguous || !h.aliasRenameCompleteLocked(path, text, site.binding) {
 			return nil, nil
 		}
 		ranges := make([]protocol.Range, 0, len(site.binding.referenceRanges)+1)
