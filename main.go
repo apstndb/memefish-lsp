@@ -40,6 +40,8 @@ func (r *readWriteCloser) Dial(ctx context.Context) (io.ReadWriteCloser, error) 
 }
 
 type Server struct {
+	handler *Handler
+	cancel  func(jsonrpc2.ID)
 	// conn             *jsonrpc2.Connection
 	logFile *os.File
 	paths   []string
@@ -55,26 +57,34 @@ func New(ctx context.Context) (*Server, func() error) {
 		logger: slog.New(slog.NewJSONHandler(os.Stderr, nil)),
 	}
 
-	handler := NewHandler(server.logger, server.paths)
+	server.handler = NewHandler(server.logger, server.paths)
 
 	conn, err := jsonrpc2.Dial(ctx, &readWriteCloser{
 		readCloser:  os.Stdin,
 		writeCloser: os.Stdout,
-	}, &jsonrpc2.ConnectionOptions{
-		Framer:    nil,
-		Preempter: server,
-		Handler:   protocol.ServerHandler(lspabst.New(handler, server.logger), nil),
-	})
+	}, server)
 	if err != nil {
 		return nil, func() error { return err }
 	}
 
-	// workaround
-	handler.SetClient(protocol.ClientDispatcher(conn))
-
 	return server, func() error {
 		return conn.Wait()
 	}
+}
+
+func (s *Server) Bind(_ context.Context, conn *jsonrpc2.Connection) (jsonrpc2.ConnectionOptions, error) {
+	// Bind runs before requests can arrive, including initialize and cancellation.
+	s.cancel = conn.Cancel
+	s.handler.SetClient(protocol.ClientDispatcher(conn))
+	return jsonrpc2.ConnectionOptions{
+		Preempter: s,
+		Handler: protocol.ServerHandler(lspabst.New(s.handler, s.logger), jsonrpc2.HandlerFunc(func(_ context.Context, req *jsonrpc2.Request) (any, error) {
+			if !req.IsCall() {
+				return nil, nil
+			}
+			return nil, jsonrpc2.ErrMethodNotFound
+		})),
+	}, nil
 }
 
 func (s *Server) Preempt(ctx context.Context, req *jsonrpc2.Request) (any, error) {
@@ -98,6 +108,22 @@ func (s *Server) Preempt(ctx context.Context, req *jsonrpc2.Request) (any, error
 			os.Exit(lo.Ternary(s.afterShutdown, 0, 1))
 		case s.afterShutdown, !s.afterInitialize:
 			return nil, nil
+		case req.Method == protocol.RPCMethodCancelRequest:
+			var params struct{ ID json.RawMessage }
+			if err := json.Unmarshal(req.Params, &params); err != nil || len(params.ID) == 0 || string(params.ID) == "null" {
+				return nil, jsonrpc2.ErrInvalidParams
+			}
+			var number int64
+			if err := json.Unmarshal(params.ID, &number); err == nil {
+				s.cancel(jsonrpc2.Int64ID(number))
+				return nil, nil
+			}
+			var name string
+			if err := json.Unmarshal(params.ID, &name); err == nil {
+				s.cancel(jsonrpc2.StringID(name))
+				return nil, nil
+			}
+			return nil, jsonrpc2.ErrInvalidParams
 		}
 	case req.IsCall():
 		switch {
