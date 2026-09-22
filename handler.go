@@ -2022,7 +2022,7 @@ func isSimplePath(path *ast.Path) bool {
 }
 
 func isUnquotedIdentifier(s string) bool {
-	if s == "" {
+	if s == "" || token.IsKeyword(s) {
 		return false
 	}
 	for i := range len(s) {

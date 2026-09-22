@@ -1,0 +1,51 @@
+package main
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/apstndb/go-lsp-export/protocol"
+)
+
+const renameRegressionURI protocol.DocumentURI = "file:///rename.sql"
+
+func renameRegressionDocument(t *testing.T, sql, marker, oldName string) (*Handler, protocol.TextDocumentPositionParams) {
+	t.Helper()
+	h := newParsedTestHandler(t, renameRegressionURI.Path(), sql)
+	h.SetClient(&recordingClient{})
+	if err := h.DidOpen(context.Background(), &protocol.DidOpenTextDocumentParams{TextDocument: protocol.TextDocumentItem{URI: renameRegressionURI, Text: sql, Version: 1}}); err != nil {
+		t.Fatal(err)
+	}
+	start := strings.Index(sql, marker)
+	if start < 0 {
+		t.Fatalf("missing marker %q", marker)
+	}
+	return h, protocol.TextDocumentPositionParams{TextDocument: protocol.TextDocumentIdentifier{URI: renameRegressionURI}, Position: newTextIndex(sql).position(start + len(marker) - len(oldName))}
+}
+
+func assertUnsafeRenameRefused(t *testing.T, sql, marker, oldName string) {
+	t.Helper()
+	h, pos := renameRegressionDocument(t, sql, marker, oldName)
+	if edit, err := h.Rename(context.Background(), &protocol.RenameParams{TextDocumentPositionParams: pos, NewName: "Renamed"}); edit != nil {
+		t.Fatalf("unsafe rename returned edits: %#v, %v", edit, err)
+	}
+	if prepared, err := h.PrepareRename(context.Background(), &protocol.PrepareRenameParams{TextDocumentPositionParams: pos}); prepared != nil {
+		t.Fatalf("unsafe prepareRename: %#v, %v", prepared, err)
+	}
+	if linked, err := h.LinkedEditingRange(context.Background(), &protocol.LinkedEditingRangeParams{TextDocumentPositionParams: pos}); linked != nil {
+		t.Fatalf("unsafe linked editing: %#v, %v", linked, err)
+	}
+}
+
+func TestRenameRejectsReservedKeywords(t *testing.T) {
+	h, pos := renameRegressionDocument(t, "SELECT t.Id FROM T AS t", "AS t", "t")
+	for _, name := range []string{"SELECT", "select", "Group", "FROM"} {
+		if edit, err := h.Rename(context.Background(), &protocol.RenameParams{TextDocumentPositionParams: pos, NewName: name}); edit != nil || err == nil {
+			t.Errorf("Rename(%q) = %#v, %v", name, edit, err)
+		}
+	}
+	if edit, err := h.Rename(context.Background(), &protocol.RenameParams{TextDocumentPositionParams: pos, NewName: "renamed"}); edit == nil || err != nil {
+		t.Fatalf("valid name rejected: %#v, %v", edit, err)
+	}
+}
