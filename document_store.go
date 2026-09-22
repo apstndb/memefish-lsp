@@ -196,6 +196,8 @@ func (h *Handler) forgetDocumentLocked(path string) {
 	delete(h.documents, path)
 	delete(h.fileToContentMap, path)
 	delete(h.parsedMap, path)
+	delete(h.openDocumentMap, path)
+	delete(h.workspaceFileMap, path)
 }
 
 func (h *Handler) setDocumentOriginLocked(path string, origin documentOrigin) {
