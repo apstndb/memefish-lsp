@@ -97,3 +97,32 @@ func (h *Handler) columnRenameCompleteLocked(path, text, name string, declaratio
 	}
 	return false
 }
+
+func (h *Handler) relationRenameCapturesCTELocked(sitesByPath map[string][]tableRefactorSite, newName string) bool {
+	for path, sites := range sitesByPath {
+		index := newTextIndex(string(h.fileToContentMap[path]))
+		for _, stmt := range h.parsedMap[path] {
+			changed := false
+			for _, site := range sites {
+				if rangeContains(nodeRange(index, stmt), site.Range) {
+					changed = true
+					break
+				}
+			}
+			if !changed {
+				continue
+			}
+			captures := false
+			inspectAST(stmt, func(node ast.Node) bool {
+				if cte, ok := node.(*ast.CTE); ok && strings.EqualFold(identName(cte.Name), newName) {
+					captures = true
+				}
+				return !captures
+			})
+			if captures {
+				return true
+			}
+		}
+	}
+	return false
+}

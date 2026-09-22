@@ -1825,6 +1825,9 @@ func (h *Handler) Rename(ctx context.Context, params *protocol.RenameParams) (*p
 			if !strings.EqualFold(symbol.Name, params.NewName) && h.hasSimpleRelationDeclaration(params.NewName) {
 				return nil, fmt.Errorf("relation %q already exists", params.NewName)
 			}
+			if !strings.EqualFold(symbol.Name, params.NewName) && h.relationRenameCapturesCTELocked(plan.Sites, params.NewName) {
+				return nil, fmt.Errorf("relation %q would be shadowed by a CTE", params.NewName)
+			}
 			changes := refactorPlanChanges(plan.Sites, params.NewName)
 			if len(changes) != 0 {
 				return &protocol.WorkspaceEdit{Changes: changes}, nil
@@ -1841,6 +1844,9 @@ func (h *Handler) Rename(ctx context.Context, params *protocol.RenameParams) (*p
 	}
 	if !strings.EqualFold(symbol.Name, params.NewName) && h.hasSimpleRelationDeclaration(params.NewName) {
 		return nil, fmt.Errorf("relation %q already exists", params.NewName)
+	}
+	if !strings.EqualFold(symbol.Name, params.NewName) && h.relationRenameCapturesCTELocked(plan.Sites, params.NewName) {
+		return nil, fmt.Errorf("relation %q would be shadowed by a CTE", params.NewName)
 	}
 
 	changes := refactorPlanChanges(plan.Sites, params.NewName)

@@ -80,3 +80,24 @@ func TestColumnRenameRefusesUnboundConsumers(t *testing.T) {
 		t.Run(sql, func(t *testing.T) { assertUnsafeRenameRefused(t, sql, "AS Old", "Old") })
 	}
 }
+
+func TestRelationRenameRejectsCTECapture(t *testing.T) {
+	for _, ddl := range []string{"CREATE TABLE T (Id INT64) PRIMARY KEY(Id)", "CREATE VIEW T SQL SECURITY INVOKER AS SELECT 1 AS Id"} {
+		t.Run(ddl, func(t *testing.T) {
+			marker := "TABLE T"
+			if strings.Contains(ddl, "VIEW") {
+				marker = "VIEW T"
+			}
+			for _, name := range []string{"U", "u"} {
+				h, pos := renameRegressionDocument(t, ddl+"; WITH U AS (SELECT 99 AS Id) SELECT * FROM T", marker, "T")
+				if edit, err := h.Rename(context.Background(), &protocol.RenameParams{TextDocumentPositionParams: pos, NewName: name}); edit != nil || err == nil {
+					t.Fatalf("capturing rename = %#v, %v", edit, err)
+				}
+			}
+		})
+	}
+	h, pos := renameRegressionDocument(t, "CREATE TABLE T (Id INT64) PRIMARY KEY(Id); SELECT * FROM T; WITH U AS (SELECT 99 AS Id) SELECT * FROM U", "TABLE T", "T")
+	if edit, err := h.Rename(context.Background(), &protocol.RenameParams{TextDocumentPositionParams: pos, NewName: "U"}); edit == nil || err != nil {
+		t.Fatalf("independent CTE blocked rename: %#v, %v", edit, err)
+	}
+}
