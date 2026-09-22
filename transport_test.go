@@ -93,3 +93,19 @@ func TestCancelPreemptsQueuedRequests(t *testing.T) {
 		t.Fatalf("cancelled IDs = %v", got)
 	}
 }
+
+func TestTransportShutdownReturnsNullAndRejectsRequests(t *testing.T) {
+	c, _, ctx := testTransport(t)
+	var result json.RawMessage
+	if err := c.Call(ctx, "shutdown", nil).Await(ctx, &result); err != nil {
+		t.Fatal(err)
+	}
+	if string(result) != "null" {
+		t.Fatalf("shutdown result = %s", result)
+	}
+	for _, method := range []string{"initialize", "textDocument/documentSymbol"} {
+		if err := c.Call(ctx, method, &protocol.ParamInitialize{}).Await(ctx, &result); rpcErrorCode(t, err) != -32600 {
+			t.Fatalf("post-shutdown %s: %v", method, err)
+		}
+	}
+}

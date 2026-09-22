@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/cloudspannerecosystem/memefish"
 	"github.com/cloudspannerecosystem/memefish/ast"
@@ -93,7 +94,7 @@ type Handler struct {
 	tokenTypeMap                  map[protocol.SemanticTokenTypes]uint32
 	tokenModifierMap              map[protocol.SemanticTokenModifiers]uint32
 	supportedDefinitionLinkClient bool
-	afterShutdown                 bool
+	afterShutdown                 atomic.Bool
 }
 
 func (h *Handler) SelectionRange(ctx context.Context, params *protocol.SelectionRangeParams) ([]protocol.SelectionRange, error) {
@@ -2325,12 +2326,12 @@ func (h *Handler) FoldingRange(ctx context.Context, params *protocol.FoldingRang
 }
 
 func (h *Handler) Shutdown(ctx context.Context) (err error) {
-	h.afterShutdown = true
+	h.afterShutdown.Store(true)
 	return nil
 }
 
 func (h *Handler) Exit(ctx context.Context) (err error) {
-	os.Exit(lo.Ternary(h.afterShutdown, 0, 1))
+	os.Exit(lo.Ternary(h.afterShutdown.Load(), 0, 1))
 	return nil
 }
 

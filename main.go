@@ -10,7 +10,6 @@ import (
 	"runtime/debug"
 
 	"github.com/apstndb/go-lsp-export/protocol"
-	"github.com/samber/lo"
 	"golang.org/x/exp/jsonrpc2"
 
 	"github.com/apstndb/memefish-lsp/lspabst"
@@ -48,7 +47,6 @@ type Server struct {
 	// handler          protocol.Server
 	logger           *slog.Logger
 	afterInitialize  bool
-	afterShutdown    bool
 	initializeParams *protocol.InitializeParams
 }
 
@@ -76,14 +74,22 @@ func (s *Server) Bind(_ context.Context, conn *jsonrpc2.Connection) (jsonrpc2.Co
 	// Bind runs before requests can arrive, including initialize and cancellation.
 	s.cancel = conn.Cancel
 	s.handler.SetClient(protocol.ClientDispatcher(conn))
+	dispatch := protocol.ServerHandler(lspabst.New(s.handler, s.logger), jsonrpc2.HandlerFunc(func(_ context.Context, req *jsonrpc2.Request) (any, error) {
+		if !req.IsCall() {
+			return nil, nil
+		}
+		return nil, jsonrpc2.ErrMethodNotFound
+	}))
 	return jsonrpc2.ConnectionOptions{
 		Preempter: s,
-		Handler: protocol.ServerHandler(lspabst.New(s.handler, s.logger), jsonrpc2.HandlerFunc(func(_ context.Context, req *jsonrpc2.Request) (any, error) {
-			if !req.IsCall() {
-				return nil, nil
+		Handler: jsonrpc2.HandlerFunc(func(ctx context.Context, req *jsonrpc2.Request) (any, error) {
+			result, err := dispatch.Handle(ctx, req)
+			// x/exp/jsonrpc2 treats an untyped nil as a missing response, not JSON null.
+			if req.IsCall() && err == nil && result == nil {
+				result = json.RawMessage("null")
 			}
-			return nil, jsonrpc2.ErrMethodNotFound
-		})),
+			return result, err
+		}),
 	}, nil
 }
 
@@ -101,12 +107,13 @@ func (s *Server) Preempt(ctx context.Context, req *jsonrpc2.Request) (any, error
 		return nil, protocol.RequestCancelledError
 	}
 
+	afterShutdown := s.handler != nil && s.handler.afterShutdown.Load()
 	switch {
 	case !req.IsCall(): // notification
 		switch {
 		case req.Method == protocol.RPCMethodExit:
-			os.Exit(lo.Ternary(s.afterShutdown, 0, 1))
-		case s.afterShutdown, !s.afterInitialize:
+			return nil, s.handler.Exit(ctx)
+		case afterShutdown, !s.afterInitialize:
 			return nil, nil
 		case req.Method == protocol.RPCMethodCancelRequest:
 			var params struct{ ID json.RawMessage }
@@ -127,6 +134,8 @@ func (s *Server) Preempt(ctx context.Context, req *jsonrpc2.Request) (any, error
 		}
 	case req.IsCall():
 		switch {
+		case afterShutdown:
+			return nil, jsonrpc2.ErrInvalidRequest
 		case req.Method == protocol.RPCMethodInitialize:
 			s.afterInitialize = true
 			params := &protocol.InitializeParams{}
@@ -135,8 +144,6 @@ func (s *Server) Preempt(ctx context.Context, req *jsonrpc2.Request) (any, error
 			} else {
 				s.initializeParams = params
 			}
-		case s.afterShutdown:
-			return nil, jsonrpc2.ErrInvalidRequest
 		case !s.afterInitialize:
 			return nil, jsonrpc2.NewError(-30002, "a request arrived before initialize")
 		}
