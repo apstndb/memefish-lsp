@@ -2421,12 +2421,14 @@ func (h *Handler) SemanticTokensFull(ctx context.Context, params *protocol.Seman
 		}
 		return true
 	})
-loop:
 	for {
-		hasError := false
+		if err := ctx.Err(); err != nil {
+			return nil, protocol.RequestCancelledError
+		}
 		if err := lex.NextToken(); err != nil {
-			hasError = true
 			h.logger.Info("SemanticContextFull", slog.Any("err", err), slog.Any("tok", lex.Token))
+			// A lexer error need not advance the cursor or set a token kind.
+			break
 		}
 
 		tok := lex.Token
@@ -2436,7 +2438,7 @@ loop:
 		}
 
 		if tok.Kind == token.TokenEOF {
-			break loop
+			break
 		}
 
 		semTokType := kindToSemanticTokenTypes(tok.Kind)
@@ -2445,11 +2447,6 @@ loop:
 		}
 
 		tokens = append(tokens, newSemanticToken(lex, tok.Pos, tok.End, semTokType))
-
-		if hasError {
-			break
-		}
-
 	}
 
 	slices.SortFunc(tokens, func(a, b semanticToken) int {
