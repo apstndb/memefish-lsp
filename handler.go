@@ -849,6 +849,18 @@ func formatStatement(path string, stmt ast.Statement) (sql string, ok bool) {
 			ok = false
 		}
 	}()
+	// v0.8.1 accepts TVF sampling but its unparser silently omits the clause.
+	// Successful reparsing alone cannot detect this semantic loss.
+	lossy := false
+	inspectAST(stmt, func(node ast.Node) bool {
+		if call, ok := node.(*ast.TVFCallExpr); ok && call.Sample != nil {
+			lossy = true
+		}
+		return !lossy
+	})
+	if lossy {
+		return "", false
+	}
 
 	sql = stmt.SQL()
 	if sql == "" {
