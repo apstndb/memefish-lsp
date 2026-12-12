@@ -1,0 +1,44 @@
+{
+    "name": "memefish-mode",
+    "version": "0.0.1",
+    "displayName": "Memefish",
+    "description": "Spanner GoogleSQL language support using memefish-lsp.",
+    "categories": ["Programming Languages"],
+    "engines": {
+      "vscode": "^1.91.0"
+    },
+    "main": "./extension.js",
+    "activationEvents": ["onLanguage:memefish"],
+    "scripts": {
+      "test": "node test/launch.js"
+    },
+    "capabilities": {
+      "untrustedWorkspaces": { "supported": false }
+    },
+    "contributes": {
+      "configuration": {
+        "title": "Memefish",
+        "properties": {
+          "memefish.serverPath": {
+            "type": "string",
+            "scope": "machine",
+            "default": "memefish-lsp",
+            "description": "Absolute path to memefish-lsp or a command on PATH. Reload the window after changing this setting."
+          }
+        }
+      },
+      "languages": [
+        {
+          "id": "memefish",
+          "aliases": ["Spanner GoogleSQL", "memefish"],
+          "extensions": [
+            ".memefish"
+          ]
+        }
+      ]
+    },
+    "dependencies": {
+      "vscode-languageclient": "^12.0.0"
+    },
+    "private": true
+  }
