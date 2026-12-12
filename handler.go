@@ -49,6 +49,7 @@ var _ interface {
 	lspabst.CanDidDeleteFiles
 	lspabst.CanDidRenameFiles
 	lspabst.CanDocumentHighlight
+	lspabst.CanDocumentLink
 	lspabst.CanExit
 	lspabst.CanImplementation
 	lspabst.CanPrepareRename
@@ -91,6 +92,7 @@ type Handler struct {
 	openDocumentMap               map[string]struct{}
 	workspaceFileMap              map[string]struct{}
 	workspaceRootMap              map[string]struct{}
+	protoSources                  map[string]func() []string
 	tokenTypeMap                  map[protocol.SemanticTokenTypes]uint32
 	tokenModifierMap              map[protocol.SemanticTokenModifiers]uint32
 	supportedDefinitionLinkClient bool
@@ -2814,6 +2816,10 @@ func (h *Handler) restoreWorkspaceFile(path string) {
 }
 
 func (h *Handler) indexWorkspaceFile(path string) {
+	if strings.EqualFold(filepath.Ext(path), ".proto") {
+		h.indexProtoSource(path)
+		return
+	}
 	if !isWorkspaceSQLFile(path) {
 		return
 	}
@@ -2834,6 +2840,7 @@ func (h *Handler) indexWorkspaceFile(path string) {
 func (h *Handler) removeWorkspaceFile(path string) {
 	h.fileContentMu.Lock()
 	defer h.fileContentMu.Unlock()
+	delete(h.protoSources, path)
 	delete(h.workspaceFileMap, path)
 	if _, open := h.openDocumentMap[path]; open {
 		h.setDocumentOriginLocked(path, h.documentOriginLocked(path)&^documentOriginWorkspace)
@@ -2957,6 +2964,7 @@ func NewHandler(logger *slog.Logger, importPaths []string) *Handler {
 		openDocumentMap:   make(map[string]struct{}),
 		workspaceFileMap:  make(map[string]struct{}),
 		workspaceRootMap:  make(map[string]struct{}),
+		protoSources:      make(map[string]func() []string),
 	}
 }
 
@@ -3004,9 +3012,6 @@ func (h *Handler) indexWorkspaceFolder(ctx context.Context, root string) error {
 			}
 			return nil
 		}
-		if !isWorkspaceSQLFile(path) {
-			return nil
-		}
 		h.indexWorkspaceFile(path)
 		return nil
 	})
@@ -3037,6 +3042,11 @@ func (h *Handler) removeWorkspaceFolder(root string) {
 	h.fileContentMu.Lock()
 	defer h.fileContentMu.Unlock()
 	delete(h.workspaceRootMap, root)
+	for path := range h.protoSources {
+		if !h.pathInWorkspaceLocked(path) {
+			delete(h.protoSources, path)
+		}
+	}
 	for path := range h.workspaceFileMap {
 		if h.pathInWorkspaceLocked(path) {
 			continue
@@ -3083,7 +3093,7 @@ func workspaceFileOperationOptions() *protocol.FileOperationRegistrationOptions 
 		{
 			Scheme: "file",
 			Pattern: protocol.FileOperationPattern{
-				Glob:    "**/*.{sql,memefish}",
+				Glob:    "**/*.{sql,memefish,proto}",
 				Matches: lo.ToPtr(protocol.FilePattern),
 			},
 		},
@@ -3192,6 +3202,8 @@ func (h *Handler) Initialize(ctx context.Context, params *protocol.ParamInitiali
 				&protocol.Or_ServerCapabilities_typeDefinitionProvider{Value: true}, nil),
 			DocumentHighlightProvider: lo.Ternary(AssertInterface[lspabst.CanDocumentHighlight](h),
 				&protocol.Or_ServerCapabilities_documentHighlightProvider{Value: true}, nil),
+			DocumentLinkProvider: lo.Ternary(AssertInterface[lspabst.CanDocumentLink](h),
+				&protocol.DocumentLinkOptions{}, nil),
 			CodeActionProvider: lo.Ternary(AssertInterface[lspabst.CanCodeAction](h),
 				&protocol.CodeActionOptions{CodeActionKinds: []protocol.CodeActionKind{protocol.QuickFix}}, nil),
 			ReferencesProvider: lo.Ternary(AssertInterface[lspabst.CanReferences](h),

@@ -24,7 +24,7 @@ This list tracks LSP4IJ-supported or LSP4IJ-consumed features that `memefish-lsp
 
 - [x] `textDocument/hover`: show local table DDL and uniquely resolved column definitions.
 - [x] `textDocument/codeLens`: show workspace table reference counts above DDL and open the first reference.
-- [ ] `textDocument/documentLink`: link `PROTO BUNDLE` or import-like references when source paths are available.
+- [x] `textDocument/documentLink`: link named proto types in `PROTO BUNDLE` and SQL type references to unique workspace declarations.
 - [x] `textDocument/rename` and `textDocument/prepareRename`: workspace rename for uniquely defined simple table symbols.
 - [x] `textDocument/linkedEditingRange`: link exact-case local table declarations and references.
 - [x] `textDocument/typeDefinition`: jump to a uniquely named column type across parsed open documents.
@@ -52,7 +52,7 @@ These are memefish-side limitations that affect richer LSP features. Some can be
 
 - No semantic catalog or resolver: table, view, column, CTE, alias, proto type, function, and parameter references must be resolved by `memefish-lsp`.
 - No query type inference: hover, completion, `typeDefinition`, signature help, and column-aware diagnostics need a separate GoogleSQL type model.
-- Workspace indexing is extension-based and local: only `.sql` and `.memefish` files under file-scheme workspace folders are indexed.
+- Workspace indexing is local to file-scheme folders. SQL files use `.sql` or `.memefish`; document links use saved `.proto` files in the same workspace root.
 - No function catalog/signature metadata: GoogleSQL function completion and signature help need an external catalog of names, overloads, argument names, return types, and docs.
 - No comment-preserving formatter: `ast.Node.SQL()` unparses AST nodes and is not a full-fidelity pretty printer, so formatting can lose comments or intentional layout.
 - Recovered ASTs are used for semantic diagnostics and editor features, but memefish does not yet document recovery guarantees for every parse entry point and malformed production.

@@ -35,5 +35,12 @@ exports.run = async () => {
         return vscode.languages.getDiagnostics(uri).some(diagnostic => diagnostic.message.includes("Missing"));
     });
     assert.equal(vscode.languages.getDiagnostics(uri).filter(diagnostic => diagnostic.message.includes("Missing")).length, 1);
+    const types = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(root, "types.memefish"));
+    await vscode.window.showTextDocument(types);
+    await eventually(async function protoLink() {
+        const links = await vscode.commands.executeCommand("vscode.executeLinkProvider", types.uri);
+        return links.some(link => link.target?.toString() === vscode.Uri.joinPath(root, "album.proto").toString()
+            && types.getText(link.range) === "app.Album");
+    });
     await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(root, "..", "passed"), Buffer.from("ok"));
 };
