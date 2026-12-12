@@ -125,3 +125,41 @@ func TestDidChangeAllowsEmptyContentChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestDiagnosticVersionsFollowSnapshot(t *testing.T) {
+	h := NewHandler(slog.Default(), nil)
+	client := &recordingClient{}
+	h.SetClient(client)
+	doc := protocol.TextDocumentIdentifier{URI: "file:///query.sql"}
+	const sql = "SELECT 1"
+	if err := h.DidOpen(t.Context(), &protocol.DidOpenTextDocumentParams{
+		TextDocument: protocol.TextDocumentItem{URI: doc.URI, Version: 42, Text: sql},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	report := func(previous ...protocol.PreviousResultID) any {
+		t.Helper()
+		got, err := h.DiagnosticWorkspace(t.Context(), &protocol.WorkspaceDiagnosticParams{PreviousResultIds: previous})
+		if err != nil || len(got.Items) != 1 {
+			t.Fatalf("workspace report = %#v, %v", got, err)
+		}
+		return got.Items[0].Value
+	}
+	full, ok := report().(protocol.WorkspaceFullDocumentDiagnosticReport)
+	if !ok || full.Version != 42 || full.ResultID == "" {
+		t.Errorf("full report = %#v, want version 42", full)
+	}
+	if err := h.DidChange(t.Context(), &protocol.DidChangeTextDocumentParams{
+		TextDocument:   protocol.VersionedTextDocumentIdentifier{TextDocumentIdentifier: doc, Version: 43},
+		ContentChanges: []protocol.TextDocumentContentChangeEvent{{Text: sql}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	unchanged, ok := report(protocol.PreviousResultID{URI: doc.URI, Value: full.ResultID}).(protocol.WorkspaceUnchangedDocumentDiagnosticReport)
+	if !ok || unchanged.Version != 43 || unchanged.ResultID != full.ResultID {
+		t.Errorf("unchanged report = %#v, want version 43 and same result ID", unchanged)
+	}
+	if len(client.diagnostics) != 2 || client.diagnostics[0].Version != 42 || client.diagnostics[1].Version != 43 {
+		t.Errorf("published diagnostics = %#v, want versions 42 and 43", client.diagnostics)
+	}
+}

@@ -173,13 +173,9 @@ func (h *Handler) publishDocumentDiagnostics(
 	if err != nil {
 		return err
 	}
-	version := int32(0)
-	if snapshot.version > 0 {
-		version = snapshot.version
-	}
 	return client.PublishDiagnostics(ctx, &protocol.PublishDiagnosticsParams{
 		URI:         uri,
-		Version:     version,
+		Version:     snapshot.version,
 		Diagnostics: diagnostics,
 	})
 }

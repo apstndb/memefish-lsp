@@ -2726,7 +2726,7 @@ func (h *Handler) DiagnosticWorkspace(ctx context.Context, params *protocol.Work
 		if previous[uri] == resultID {
 			report.Items = append(report.Items, protocol.WorkspaceDocumentDiagnosticReport{Value: protocol.WorkspaceUnchangedDocumentDiagnosticReport{
 				URI:     uri,
-				Version: 0,
+				Version: snapshot.version,
 				UnchangedDocumentDiagnosticReport: protocol.UnchangedDocumentDiagnosticReport{
 					Kind:     string(protocol.DiagnosticUnchanged),
 					ResultID: resultID,
@@ -2736,7 +2736,7 @@ func (h *Handler) DiagnosticWorkspace(ctx context.Context, params *protocol.Work
 		}
 		report.Items = append(report.Items, protocol.WorkspaceDocumentDiagnosticReport{Value: protocol.WorkspaceFullDocumentDiagnosticReport{
 			URI:     uri,
-			Version: 0,
+			Version: snapshot.version,
 			FullDocumentDiagnosticReport: protocol.FullDocumentDiagnosticReport{
 				Kind:     string(protocol.DiagnosticFull),
 				ResultID: resultID,
