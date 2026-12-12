@@ -2661,17 +2661,24 @@ func (h *Handler) DidChange(ctx context.Context, params *protocol.DidChangeTextD
 }
 
 func (h *Handler) Diagnostic(ctx context.Context, params *protocol.DocumentDiagnosticParams) (*protocol.DocumentDiagnosticReport, error) {
-	h.fileContentMu.Lock()
 	path := params.TextDocument.URI.Path()
+	h.fileContentMu.Lock()
 	snapshot := h.documents[path]
-	text := string(h.fileToContentMap[path])
+	snapshots := h.diagnosticSnapshotsLocked()
 	h.fileContentMu.Unlock()
 	if snapshot == nil {
-		snapshot = parseDocumentSnapshot(path, text, 0, 0, 0)
+		for _, candidate := range snapshots {
+			if candidate.path == path {
+				snapshot = candidate
+				break
+			}
+		}
+		if snapshot == nil {
+			snapshot = parseDocumentSnapshot(path, "", 0, 0, 0)
+		}
 	}
-	h.fileContentMu.Lock()
-	diagnostics, resultID := h.documentDiagnosticStateLocked(snapshot)
-	h.fileContentMu.Unlock()
+	schema := newDiagnosticSchema(snapshots)
+	resultID := diagnosticResultID(snapshot, schema.fingerprint())
 	if params.PreviousResultID == resultID {
 		return &protocol.DocumentDiagnosticReport{Value: protocol.UnchangedDocumentDiagnosticReport{
 			Kind:     string(protocol.DiagnosticUnchanged),
@@ -2681,48 +2688,36 @@ func (h *Handler) Diagnostic(ctx context.Context, params *protocol.DocumentDiagn
 	return &protocol.DocumentDiagnosticReport{Value: protocol.FullDocumentDiagnosticReport{
 		Kind:     string(protocol.DiagnosticFull),
 		ResultID: resultID,
-		Items:    diagnostics,
+		Items:    schema.diagnostics(snapshot),
 	}}, nil
 }
 
 func (h *Handler) DiagnosticWorkspace(ctx context.Context, params *protocol.WorkspaceDiagnosticParams) (*protocol.WorkspaceDiagnosticReport, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	previous := make(map[protocol.DocumentURI]string, len(params.PreviousResultIds))
 	for _, result := range params.PreviousResultIds {
 		previous[result.URI] = result.Value
 	}
 
 	h.fileContentMu.Lock()
-	snapshots := make(map[string]*documentSnapshot, len(h.fileToContentMap))
-	for path, content := range h.fileToContentMap {
-		snapshot := h.documents[path]
-		if snapshot == nil {
-			snapshot = &documentSnapshot{path: path, text: string(content)}
-		}
-		snapshots[path] = snapshot
-	}
+	snapshots := h.diagnosticSnapshotsLocked()
 	h.fileContentMu.Unlock()
 
-	paths := make([]string, 0, len(snapshots))
-	for path := range snapshots {
-		paths = append(paths, path)
-	}
-	slices.Sort(paths)
+	slices.SortFunc(snapshots, func(a, b *documentSnapshot) int { return strings.Compare(a.path, b.path) })
+	schema := newDiagnosticSchema(snapshots)
+	fingerprint := schema.fingerprint()
 
 	report := &protocol.WorkspaceDiagnosticReport{
-		Items: make([]protocol.WorkspaceDocumentDiagnosticReport, 0, len(paths)),
+		Items: make([]protocol.WorkspaceDocumentDiagnosticReport, 0, len(snapshots)),
 	}
-	for _, path := range paths {
+	for _, snapshot := range snapshots {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		snapshot := snapshots[path]
-		if snapshot.resultID == "" {
-			snapshot = parseDocumentSnapshot(path, snapshot.text, 0, 0, 0)
-		}
-		h.fileContentMu.Lock()
-		diagnostics, resultID := h.documentDiagnosticStateLocked(snapshot)
-		h.fileContentMu.Unlock()
-		uri := protocol.URIFromPath(path)
+		resultID := diagnosticResultID(snapshot, fingerprint)
+		uri := protocol.URIFromPath(snapshot.path)
 		if previous[uri] == resultID {
 			report.Items = append(report.Items, protocol.WorkspaceDocumentDiagnosticReport{Value: protocol.WorkspaceUnchangedDocumentDiagnosticReport{
 				URI:     uri,
@@ -2740,7 +2735,7 @@ func (h *Handler) DiagnosticWorkspace(ctx context.Context, params *protocol.Work
 			FullDocumentDiagnosticReport: protocol.FullDocumentDiagnosticReport{
 				Kind:     string(protocol.DiagnosticFull),
 				ResultID: resultID,
-				Items:    diagnostics,
+				Items:    schema.diagnostics(snapshot),
 			},
 		}})
 	}

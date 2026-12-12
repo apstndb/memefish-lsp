@@ -20,27 +20,74 @@ const (
 	duplicateTableAliasDiagnosticCode  = "duplicate-table-alias"
 )
 
-type diagnosticSchemaColumn struct {
-	Name string
-	Type string
+// A nil entry means that multiple relations share the same name.
+type diagnosticSchema map[string]*diagnosticRelation
+
+type diagnosticRelation struct {
+	Kind        string
+	URI         protocol.DocumentURI
+	Declaration protocol.Range
+	ShapeKnown  bool
+	Columns     []string
 }
 
-type diagnosticSchemaTable struct {
-	Path    string
-	Kind    string
-	Name    string
-	Columns []diagnosticSchemaColumn
+func newDiagnosticSchema(snapshots []*documentSnapshot) diagnosticSchema {
+	schema := make(diagnosticSchema)
+	add := func(name string, relation *diagnosticRelation) {
+		key := strings.ToUpper(name)
+		if _, exists := schema[key]; exists {
+			schema[key] = nil
+			return
+		}
+		schema[key] = relation
+	}
+	for _, snapshot := range snapshots {
+		for _, table := range snapshot.facts.tables {
+			entry := &diagnosticRelation{
+				Kind:        "Table",
+				URI:         protocol.URIFromPath(snapshot.path),
+				Declaration: table.name.selectionRange(),
+				ShapeKnown:  true,
+			}
+			for _, column := range table.columns {
+				entry.Columns = append(entry.Columns, column.name.string())
+			}
+			add(table.name.string(), entry)
+		}
+		for _, view := range snapshot.facts.views {
+			entry := &diagnosticRelation{
+				Kind:        "View",
+				URI:         protocol.URIFromPath(snapshot.path),
+				Declaration: view.name.selectionRange(),
+				ShapeKnown:  view.shapeKnown,
+			}
+			for _, column := range view.columns {
+				entry.Columns = append(entry.Columns, column.name.string())
+			}
+			add(view.name.string(), entry)
+		}
+	}
+	return schema
 }
 
-func (h *Handler) documentDiagnosticStateLocked(snapshot *documentSnapshot) ([]protocol.Diagnostic, string) {
+func (schema diagnosticSchema) fingerprint() [sha256.Size]byte {
+	// Only JSON-safe fields are stored. JSON sorts the map keys.
+	// Include declaration locations because diagnostics
+	// link back to them, but not types: unknown-column checks only use names.
+	encoded, _ := json.Marshal(schema)
+	return sha256.Sum256(encoded)
+}
+
+func diagnosticResultID(snapshot *documentSnapshot, fingerprint [sha256.Size]byte) string {
+	return fmt.Sprintf("%x", sha256.Sum256(append([]byte(snapshot.resultID), fingerprint[:]...)))
+}
+
+func (schema diagnosticSchema) diagnostics(snapshot *documentSnapshot) []protocol.Diagnostic {
 	diagnostics := slices.Clone(snapshot.diagnostics)
-	diagnostics = append(diagnostics, h.semanticDiagnosticsLocked(snapshot)...)
-
-	state := snapshot.resultID + ":" + h.diagnosticSchemaFingerprintLocked()
-	return diagnostics, fmt.Sprintf("%x", sha256.Sum256([]byte(state)))
+	return append(diagnostics, schema.semanticDiagnostics(snapshot)...)
 }
 
-func (h *Handler) semanticDiagnosticsLocked(snapshot *documentSnapshot) []protocol.Diagnostic {
+func (schema diagnosticSchema) semanticDiagnostics(snapshot *documentSnapshot) []protocol.Diagnostic {
 	result := selectOrdinalDiagnostics(snapshot)
 	result = append(result, duplicateCTEDiagnostics(snapshot)...)
 	result = append(result, duplicateTableAliasDiagnostics(snapshot)...)
@@ -80,40 +127,14 @@ func (h *Handler) semanticDiagnosticsLocked(snapshot *documentSnapshot) []protoc
 		if member.binding.sourceTableName == "" {
 			continue
 		}
-		tables := h.tableFactMatchesLocked(member.binding.sourceTableName)
-		views := h.viewFactMatchesLocked(member.binding.sourceTableName)
-		if len(tables)+len(views) != 1 {
-			continue
-		}
-		var (
-			kindLabel        string
-			declarationURI   protocol.DocumentURI
-			declarationRange protocol.Range
-		)
-		switch {
-		case len(tables) == 1:
-			if tableHasColumn(tables[0].table, member.name) {
-				continue
-			}
-			kindLabel = "Table"
-			declarationURI = tables[0].uri
-			declarationRange = tables[0].table.name.selectionRange()
-		case views[0].view.shapeKnown:
-			if viewHasColumn(views[0].view, member.name) {
-				continue
-			}
-			kindLabel = "View"
-			declarationURI = views[0].uri
-			declarationRange = views[0].view.name.selectionRange()
-		default:
+		relation := schema[strings.ToUpper(member.binding.sourceTableName)]
+		if relation == nil || !relation.ShapeKnown || slices.ContainsFunc(relation.Columns, func(column string) bool {
+			return strings.EqualFold(column, member.name)
+		}) {
 			continue
 		}
 		result = append(result, unknownAliasedColumnDiagnostic(
-			member,
-			kindLabel,
-			member.binding.sourceTableName,
-			declarationURI,
-			declarationRange,
+			member, relation.Kind, member.binding.sourceTableName, relation.URI, relation.Declaration,
 		))
 	}
 	slices.SortFunc(result, func(a, b protocol.Diagnostic) int {
@@ -293,74 +314,16 @@ func unknownAliasedColumnDiagnostic(
 	}
 }
 
-func tableHasColumn(table tableFact, name string) bool {
-	for _, column := range table.columns {
-		if strings.EqualFold(column.name.string(), name) {
-			return true
+// Snapshots are immutable after installation. Capture once so every result
+// in a workspace report uses the same schema, even during concurrent edits.
+func (h *Handler) diagnosticSnapshotsLocked() []*documentSnapshot {
+	snapshots := make([]*documentSnapshot, 0, len(h.fileToContentMap))
+	for path, content := range h.fileToContentMap {
+		snapshot := h.documents[path]
+		if snapshot == nil {
+			snapshot = parseDocumentSnapshot(path, string(content), 0, 0, 0)
 		}
+		snapshots = append(snapshots, snapshot)
 	}
-	return false
-}
-
-func viewHasColumn(view viewFact, name string) bool {
-	for _, column := range view.columns {
-		if strings.EqualFold(column.name.string(), name) {
-			return true
-		}
-	}
-	return false
-}
-
-func (h *Handler) diagnosticSchemaFingerprintLocked() string {
-	paths := make([]string, 0, len(h.fileToContentMap))
-	for path := range h.fileToContentMap {
-		paths = append(paths, path)
-	}
-	slices.Sort(paths)
-
-	var schema []diagnosticSchemaTable
-	for _, path := range paths {
-		var facts documentFacts
-		if snapshot := h.documents[path]; snapshot != nil {
-			facts = snapshot.facts
-		} else {
-			facts = extractDDLFacts(newTextIndex(string(h.fileToContentMap[path])), h.parsedMap[path])
-		}
-		for _, table := range facts.tables {
-			entry := diagnosticSchemaTable{
-				Path: path,
-				Kind: "table",
-				Name: table.name.string(),
-			}
-			for _, column := range table.columns {
-				columnType := ""
-				if column.schemaType != nil {
-					columnType = displaySQL(column.schemaType)
-				}
-				entry.Columns = append(entry.Columns, diagnosticSchemaColumn{
-					Name: column.name.string(),
-					Type: columnType,
-				})
-			}
-			schema = append(schema, entry)
-		}
-		for _, view := range facts.views {
-			entry := diagnosticSchemaTable{
-				Path: path,
-				Kind: "view",
-				Name: view.name.string(),
-			}
-			if view.shapeKnown {
-				for _, column := range view.columns {
-					entry.Columns = append(entry.Columns, diagnosticSchemaColumn{
-						Name: column.name.string(),
-					})
-				}
-			}
-			schema = append(schema, entry)
-		}
-	}
-	// schema contains only strings and slices, so json.Marshal cannot fail.
-	encoded, _ := json.Marshal(schema)
-	return fmt.Sprintf("%x", sha256.Sum256(encoded))
+	return snapshots
 }

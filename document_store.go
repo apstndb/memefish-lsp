@@ -160,12 +160,16 @@ func (h *Handler) publishDocumentDiagnostics(
 
 	h.fileContentMu.Lock()
 	current := h.documents[snapshot.path]
-	var diagnostics []protocol.Diagnostic
-	if current == snapshot {
-		diagnostics, _ = h.documentDiagnosticStateLocked(snapshot)
+	var snapshots []*documentSnapshot
+	if current == snapshot && len(snapshot.aliases.memberSites) > 0 {
+		snapshots = h.diagnosticSnapshotsLocked()
 	}
 	h.fileContentMu.Unlock()
 	if current != snapshot {
+		return nil
+	}
+	diagnostics := newDiagnosticSchema(snapshots).diagnostics(snapshot)
+	if h.documentSnapshot(snapshot.path) != snapshot {
 		return nil
 	}
 
