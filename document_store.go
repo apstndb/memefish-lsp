@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
-	"log/slog"
 
 	"github.com/apstndb/go-lsp-export/protocol"
 	"github.com/cloudspannerecosystem/memefish"
@@ -145,7 +144,7 @@ func (h *Handler) updateDocument(
 	publishErr := h.publishDocumentDiagnostics(ctx, uri, snapshot)
 	parseErr := snapshot.parseErr
 	if parseErr != nil && len(snapshot.diagnostics) == 0 {
-		h.logger.Info("unknown error", slog.Any("err", parseErr))
+		h.logger.Warn("Parser returned an error without diagnostics")
 		parseErr = nil
 	}
 	return errors.Join(parseErr, publishErr)

@@ -4,7 +4,6 @@ package lspabst
 
 import (
     "context"
-    "log/slog"
 
     "github.com/apstndb/go-lsp-export/protocol"
 )
@@ -37,11 +36,7 @@ var _ protocol.Server = interface {
     {{- if (eq .Name "Server")}}
         {{range (interface .).Methods}}
             func (s *Wrapper) {{.Name}}{{regexReplaceAll `^func|github\.com/apstndb/go-lsp-export/` .Signature.String ""}} {
-                s.logger.Info("{{.Name}}",
-                    {{- range .Signature.Params -}}
-                        slog.Any("{{.Name}}", {{.Name}}),
-                    {{- end -}}
-                )
+                s.logger.Debug("{{.Name}}")
                 if s, ok := s.handler.(Can{{.Name}}); !ok {
                     return {{repeat (.Signature.Results | len) "nil," | trimSuffix ","}}
                 } else {

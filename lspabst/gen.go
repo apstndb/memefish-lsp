@@ -4,7 +4,6 @@ package lspabst
 
 import (
 	"context"
-	"log/slog"
 
 	"github.com/apstndb/go-lsp-export/protocol"
 )
@@ -390,7 +389,7 @@ type CanWorkDoneProgressCancel interface {
 // Generate wrapper methods for *Wrapper
 
 func (s *Wrapper) CodeAction(ctx context.Context, params *protocol.CodeActionParams) ([]protocol.CodeAction, error) {
-	s.logger.Info("CodeAction", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("CodeAction")
 	if s, ok := s.handler.(CanCodeAction); !ok {
 		return nil, nil
 	} else {
@@ -399,7 +398,7 @@ func (s *Wrapper) CodeAction(ctx context.Context, params *protocol.CodeActionPar
 }
 
 func (s *Wrapper) CodeLens(ctx context.Context, params *protocol.CodeLensParams) ([]protocol.CodeLens, error) {
-	s.logger.Info("CodeLens", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("CodeLens")
 	if s, ok := s.handler.(CanCodeLens); !ok {
 		return nil, nil
 	} else {
@@ -408,7 +407,7 @@ func (s *Wrapper) CodeLens(ctx context.Context, params *protocol.CodeLensParams)
 }
 
 func (s *Wrapper) ColorPresentation(ctx context.Context, params *protocol.ColorPresentationParams) ([]protocol.ColorPresentation, error) {
-	s.logger.Info("ColorPresentation", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("ColorPresentation")
 	if s, ok := s.handler.(CanColorPresentation); !ok {
 		return nil, nil
 	} else {
@@ -417,7 +416,7 @@ func (s *Wrapper) ColorPresentation(ctx context.Context, params *protocol.ColorP
 }
 
 func (s *Wrapper) Completion(ctx context.Context, params *protocol.CompletionParams) (*protocol.CompletionList, error) {
-	s.logger.Info("Completion", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Completion")
 	if s, ok := s.handler.(CanCompletion); !ok {
 		return nil, nil
 	} else {
@@ -426,7 +425,7 @@ func (s *Wrapper) Completion(ctx context.Context, params *protocol.CompletionPar
 }
 
 func (s *Wrapper) Declaration(ctx context.Context, params *protocol.DeclarationParams) (*protocol.Or_textDocument_declaration, error) {
-	s.logger.Info("Declaration", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Declaration")
 	if s, ok := s.handler.(CanDeclaration); !ok {
 		return nil, nil
 	} else {
@@ -435,7 +434,7 @@ func (s *Wrapper) Declaration(ctx context.Context, params *protocol.DeclarationP
 }
 
 func (s *Wrapper) Definition(ctx context.Context, params *protocol.DefinitionParams) ([]protocol.Location, error) {
-	s.logger.Info("Definition", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Definition")
 	if s, ok := s.handler.(CanDefinition); !ok {
 		return nil, nil
 	} else {
@@ -444,7 +443,7 @@ func (s *Wrapper) Definition(ctx context.Context, params *protocol.DefinitionPar
 }
 
 func (s *Wrapper) Diagnostic(ctx context.Context, params *protocol.DocumentDiagnosticParams) (*protocol.DocumentDiagnosticReport, error) {
-	s.logger.Info("Diagnostic", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Diagnostic")
 	if s, ok := s.handler.(CanDiagnostic); !ok {
 		return nil, nil
 	} else {
@@ -453,7 +452,7 @@ func (s *Wrapper) Diagnostic(ctx context.Context, params *protocol.DocumentDiagn
 }
 
 func (s *Wrapper) DiagnosticWorkspace(ctx context.Context, params *protocol.WorkspaceDiagnosticParams) (*protocol.WorkspaceDiagnosticReport, error) {
-	s.logger.Info("DiagnosticWorkspace", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DiagnosticWorkspace")
 	if s, ok := s.handler.(CanDiagnosticWorkspace); !ok {
 		return nil, nil
 	} else {
@@ -462,7 +461,7 @@ func (s *Wrapper) DiagnosticWorkspace(ctx context.Context, params *protocol.Work
 }
 
 func (s *Wrapper) DidChange(ctx context.Context, params *protocol.DidChangeTextDocumentParams) error {
-	s.logger.Info("DidChange", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DidChange")
 	if s, ok := s.handler.(CanDidChange); !ok {
 		return nil
 	} else {
@@ -471,7 +470,7 @@ func (s *Wrapper) DidChange(ctx context.Context, params *protocol.DidChangeTextD
 }
 
 func (s *Wrapper) DidChangeConfiguration(ctx context.Context, params *protocol.DidChangeConfigurationParams) error {
-	s.logger.Info("DidChangeConfiguration", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DidChangeConfiguration")
 	if s, ok := s.handler.(CanDidChangeConfiguration); !ok {
 		return nil
 	} else {
@@ -480,7 +479,7 @@ func (s *Wrapper) DidChangeConfiguration(ctx context.Context, params *protocol.D
 }
 
 func (s *Wrapper) DidChangeNotebookDocument(ctx context.Context, params *protocol.DidChangeNotebookDocumentParams) error {
-	s.logger.Info("DidChangeNotebookDocument", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DidChangeNotebookDocument")
 	if s, ok := s.handler.(CanDidChangeNotebookDocument); !ok {
 		return nil
 	} else {
@@ -489,7 +488,7 @@ func (s *Wrapper) DidChangeNotebookDocument(ctx context.Context, params *protoco
 }
 
 func (s *Wrapper) DidChangeWatchedFiles(ctx context.Context, params *protocol.DidChangeWatchedFilesParams) error {
-	s.logger.Info("DidChangeWatchedFiles", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DidChangeWatchedFiles")
 	if s, ok := s.handler.(CanDidChangeWatchedFiles); !ok {
 		return nil
 	} else {
@@ -498,7 +497,7 @@ func (s *Wrapper) DidChangeWatchedFiles(ctx context.Context, params *protocol.Di
 }
 
 func (s *Wrapper) DidChangeWorkspaceFolders(ctx context.Context, params *protocol.DidChangeWorkspaceFoldersParams) error {
-	s.logger.Info("DidChangeWorkspaceFolders", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DidChangeWorkspaceFolders")
 	if s, ok := s.handler.(CanDidChangeWorkspaceFolders); !ok {
 		return nil
 	} else {
@@ -507,7 +506,7 @@ func (s *Wrapper) DidChangeWorkspaceFolders(ctx context.Context, params *protoco
 }
 
 func (s *Wrapper) DidClose(ctx context.Context, params *protocol.DidCloseTextDocumentParams) error {
-	s.logger.Info("DidClose", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DidClose")
 	if s, ok := s.handler.(CanDidClose); !ok {
 		return nil
 	} else {
@@ -516,7 +515,7 @@ func (s *Wrapper) DidClose(ctx context.Context, params *protocol.DidCloseTextDoc
 }
 
 func (s *Wrapper) DidCloseNotebookDocument(ctx context.Context, params *protocol.DidCloseNotebookDocumentParams) error {
-	s.logger.Info("DidCloseNotebookDocument", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DidCloseNotebookDocument")
 	if s, ok := s.handler.(CanDidCloseNotebookDocument); !ok {
 		return nil
 	} else {
@@ -525,7 +524,7 @@ func (s *Wrapper) DidCloseNotebookDocument(ctx context.Context, params *protocol
 }
 
 func (s *Wrapper) DidCreateFiles(ctx context.Context, params *protocol.CreateFilesParams) error {
-	s.logger.Info("DidCreateFiles", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DidCreateFiles")
 	if s, ok := s.handler.(CanDidCreateFiles); !ok {
 		return nil
 	} else {
@@ -534,7 +533,7 @@ func (s *Wrapper) DidCreateFiles(ctx context.Context, params *protocol.CreateFil
 }
 
 func (s *Wrapper) DidDeleteFiles(ctx context.Context, params *protocol.DeleteFilesParams) error {
-	s.logger.Info("DidDeleteFiles", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DidDeleteFiles")
 	if s, ok := s.handler.(CanDidDeleteFiles); !ok {
 		return nil
 	} else {
@@ -543,7 +542,7 @@ func (s *Wrapper) DidDeleteFiles(ctx context.Context, params *protocol.DeleteFil
 }
 
 func (s *Wrapper) DidOpen(ctx context.Context, params *protocol.DidOpenTextDocumentParams) error {
-	s.logger.Info("DidOpen", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DidOpen")
 	if s, ok := s.handler.(CanDidOpen); !ok {
 		return nil
 	} else {
@@ -552,7 +551,7 @@ func (s *Wrapper) DidOpen(ctx context.Context, params *protocol.DidOpenTextDocum
 }
 
 func (s *Wrapper) DidOpenNotebookDocument(ctx context.Context, params *protocol.DidOpenNotebookDocumentParams) error {
-	s.logger.Info("DidOpenNotebookDocument", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DidOpenNotebookDocument")
 	if s, ok := s.handler.(CanDidOpenNotebookDocument); !ok {
 		return nil
 	} else {
@@ -561,7 +560,7 @@ func (s *Wrapper) DidOpenNotebookDocument(ctx context.Context, params *protocol.
 }
 
 func (s *Wrapper) DidRenameFiles(ctx context.Context, params *protocol.RenameFilesParams) error {
-	s.logger.Info("DidRenameFiles", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DidRenameFiles")
 	if s, ok := s.handler.(CanDidRenameFiles); !ok {
 		return nil
 	} else {
@@ -570,7 +569,7 @@ func (s *Wrapper) DidRenameFiles(ctx context.Context, params *protocol.RenameFil
 }
 
 func (s *Wrapper) DidSave(ctx context.Context, params *protocol.DidSaveTextDocumentParams) error {
-	s.logger.Info("DidSave", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DidSave")
 	if s, ok := s.handler.(CanDidSave); !ok {
 		return nil
 	} else {
@@ -579,7 +578,7 @@ func (s *Wrapper) DidSave(ctx context.Context, params *protocol.DidSaveTextDocum
 }
 
 func (s *Wrapper) DidSaveNotebookDocument(ctx context.Context, params *protocol.DidSaveNotebookDocumentParams) error {
-	s.logger.Info("DidSaveNotebookDocument", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DidSaveNotebookDocument")
 	if s, ok := s.handler.(CanDidSaveNotebookDocument); !ok {
 		return nil
 	} else {
@@ -588,7 +587,7 @@ func (s *Wrapper) DidSaveNotebookDocument(ctx context.Context, params *protocol.
 }
 
 func (s *Wrapper) DocumentColor(ctx context.Context, params *protocol.DocumentColorParams) ([]protocol.ColorInformation, error) {
-	s.logger.Info("DocumentColor", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DocumentColor")
 	if s, ok := s.handler.(CanDocumentColor); !ok {
 		return nil, nil
 	} else {
@@ -597,7 +596,7 @@ func (s *Wrapper) DocumentColor(ctx context.Context, params *protocol.DocumentCo
 }
 
 func (s *Wrapper) DocumentHighlight(ctx context.Context, params *protocol.DocumentHighlightParams) ([]protocol.DocumentHighlight, error) {
-	s.logger.Info("DocumentHighlight", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DocumentHighlight")
 	if s, ok := s.handler.(CanDocumentHighlight); !ok {
 		return nil, nil
 	} else {
@@ -606,7 +605,7 @@ func (s *Wrapper) DocumentHighlight(ctx context.Context, params *protocol.Docume
 }
 
 func (s *Wrapper) DocumentLink(ctx context.Context, params *protocol.DocumentLinkParams) ([]protocol.DocumentLink, error) {
-	s.logger.Info("DocumentLink", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DocumentLink")
 	if s, ok := s.handler.(CanDocumentLink); !ok {
 		return nil, nil
 	} else {
@@ -615,7 +614,7 @@ func (s *Wrapper) DocumentLink(ctx context.Context, params *protocol.DocumentLin
 }
 
 func (s *Wrapper) DocumentSymbol(ctx context.Context, params *protocol.DocumentSymbolParams) ([]interface{}, error) {
-	s.logger.Info("DocumentSymbol", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("DocumentSymbol")
 	if s, ok := s.handler.(CanDocumentSymbol); !ok {
 		return nil, nil
 	} else {
@@ -624,7 +623,7 @@ func (s *Wrapper) DocumentSymbol(ctx context.Context, params *protocol.DocumentS
 }
 
 func (s *Wrapper) ExecuteCommand(ctx context.Context, params *protocol.ExecuteCommandParams) (interface{}, error) {
-	s.logger.Info("ExecuteCommand", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("ExecuteCommand")
 	if s, ok := s.handler.(CanExecuteCommand); !ok {
 		return nil, nil
 	} else {
@@ -633,7 +632,7 @@ func (s *Wrapper) ExecuteCommand(ctx context.Context, params *protocol.ExecuteCo
 }
 
 func (s *Wrapper) Exit(ctx context.Context) error {
-	s.logger.Info("Exit", slog.Any("ctx", ctx))
+	s.logger.Debug("Exit")
 	if s, ok := s.handler.(CanExit); !ok {
 		return nil
 	} else {
@@ -642,7 +641,7 @@ func (s *Wrapper) Exit(ctx context.Context) error {
 }
 
 func (s *Wrapper) FoldingRange(ctx context.Context, params *protocol.FoldingRangeParams) ([]protocol.FoldingRange, error) {
-	s.logger.Info("FoldingRange", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("FoldingRange")
 	if s, ok := s.handler.(CanFoldingRange); !ok {
 		return nil, nil
 	} else {
@@ -651,7 +650,7 @@ func (s *Wrapper) FoldingRange(ctx context.Context, params *protocol.FoldingRang
 }
 
 func (s *Wrapper) Formatting(ctx context.Context, params *protocol.DocumentFormattingParams) ([]protocol.TextEdit, error) {
-	s.logger.Info("Formatting", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Formatting")
 	if s, ok := s.handler.(CanFormatting); !ok {
 		return nil, nil
 	} else {
@@ -660,7 +659,7 @@ func (s *Wrapper) Formatting(ctx context.Context, params *protocol.DocumentForma
 }
 
 func (s *Wrapper) Hover(ctx context.Context, params *protocol.HoverParams) (*protocol.Hover, error) {
-	s.logger.Info("Hover", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Hover")
 	if s, ok := s.handler.(CanHover); !ok {
 		return nil, nil
 	} else {
@@ -669,7 +668,7 @@ func (s *Wrapper) Hover(ctx context.Context, params *protocol.HoverParams) (*pro
 }
 
 func (s *Wrapper) Implementation(ctx context.Context, params *protocol.ImplementationParams) ([]protocol.Location, error) {
-	s.logger.Info("Implementation", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Implementation")
 	if s, ok := s.handler.(CanImplementation); !ok {
 		return nil, nil
 	} else {
@@ -678,7 +677,7 @@ func (s *Wrapper) Implementation(ctx context.Context, params *protocol.Implement
 }
 
 func (s *Wrapper) IncomingCalls(ctx context.Context, params *protocol.CallHierarchyIncomingCallsParams) ([]protocol.CallHierarchyIncomingCall, error) {
-	s.logger.Info("IncomingCalls", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("IncomingCalls")
 	if s, ok := s.handler.(CanIncomingCalls); !ok {
 		return nil, nil
 	} else {
@@ -687,7 +686,7 @@ func (s *Wrapper) IncomingCalls(ctx context.Context, params *protocol.CallHierar
 }
 
 func (s *Wrapper) Initialize(ctx context.Context, params *protocol.ParamInitialize) (*protocol.InitializeResult, error) {
-	s.logger.Info("Initialize", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Initialize")
 	if s, ok := s.handler.(CanInitialize); !ok {
 		return nil, nil
 	} else {
@@ -696,7 +695,7 @@ func (s *Wrapper) Initialize(ctx context.Context, params *protocol.ParamInitiali
 }
 
 func (s *Wrapper) Initialized(ctx context.Context, params *protocol.InitializedParams) error {
-	s.logger.Info("Initialized", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Initialized")
 	if s, ok := s.handler.(CanInitialized); !ok {
 		return nil
 	} else {
@@ -705,7 +704,7 @@ func (s *Wrapper) Initialized(ctx context.Context, params *protocol.InitializedP
 }
 
 func (s *Wrapper) InlayHint(ctx context.Context, params *protocol.InlayHintParams) ([]protocol.InlayHint, error) {
-	s.logger.Info("InlayHint", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("InlayHint")
 	if s, ok := s.handler.(CanInlayHint); !ok {
 		return nil, nil
 	} else {
@@ -714,7 +713,7 @@ func (s *Wrapper) InlayHint(ctx context.Context, params *protocol.InlayHintParam
 }
 
 func (s *Wrapper) InlineCompletion(ctx context.Context, params *protocol.InlineCompletionParams) (*protocol.Or_Result_textDocument_inlineCompletion, error) {
-	s.logger.Info("InlineCompletion", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("InlineCompletion")
 	if s, ok := s.handler.(CanInlineCompletion); !ok {
 		return nil, nil
 	} else {
@@ -723,7 +722,7 @@ func (s *Wrapper) InlineCompletion(ctx context.Context, params *protocol.InlineC
 }
 
 func (s *Wrapper) InlineValue(ctx context.Context, params *protocol.InlineValueParams) ([]protocol.InlineValue, error) {
-	s.logger.Info("InlineValue", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("InlineValue")
 	if s, ok := s.handler.(CanInlineValue); !ok {
 		return nil, nil
 	} else {
@@ -732,7 +731,7 @@ func (s *Wrapper) InlineValue(ctx context.Context, params *protocol.InlineValueP
 }
 
 func (s *Wrapper) LinkedEditingRange(ctx context.Context, params *protocol.LinkedEditingRangeParams) (*protocol.LinkedEditingRanges, error) {
-	s.logger.Info("LinkedEditingRange", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("LinkedEditingRange")
 	if s, ok := s.handler.(CanLinkedEditingRange); !ok {
 		return nil, nil
 	} else {
@@ -741,7 +740,7 @@ func (s *Wrapper) LinkedEditingRange(ctx context.Context, params *protocol.Linke
 }
 
 func (s *Wrapper) Moniker(ctx context.Context, params *protocol.MonikerParams) ([]protocol.Moniker, error) {
-	s.logger.Info("Moniker", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Moniker")
 	if s, ok := s.handler.(CanMoniker); !ok {
 		return nil, nil
 	} else {
@@ -750,7 +749,7 @@ func (s *Wrapper) Moniker(ctx context.Context, params *protocol.MonikerParams) (
 }
 
 func (s *Wrapper) OnTypeFormatting(ctx context.Context, params *protocol.DocumentOnTypeFormattingParams) ([]protocol.TextEdit, error) {
-	s.logger.Info("OnTypeFormatting", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("OnTypeFormatting")
 	if s, ok := s.handler.(CanOnTypeFormatting); !ok {
 		return nil, nil
 	} else {
@@ -759,7 +758,7 @@ func (s *Wrapper) OnTypeFormatting(ctx context.Context, params *protocol.Documen
 }
 
 func (s *Wrapper) OutgoingCalls(ctx context.Context, params *protocol.CallHierarchyOutgoingCallsParams) ([]protocol.CallHierarchyOutgoingCall, error) {
-	s.logger.Info("OutgoingCalls", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("OutgoingCalls")
 	if s, ok := s.handler.(CanOutgoingCalls); !ok {
 		return nil, nil
 	} else {
@@ -768,7 +767,7 @@ func (s *Wrapper) OutgoingCalls(ctx context.Context, params *protocol.CallHierar
 }
 
 func (s *Wrapper) PrepareCallHierarchy(ctx context.Context, params *protocol.CallHierarchyPrepareParams) ([]protocol.CallHierarchyItem, error) {
-	s.logger.Info("PrepareCallHierarchy", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("PrepareCallHierarchy")
 	if s, ok := s.handler.(CanPrepareCallHierarchy); !ok {
 		return nil, nil
 	} else {
@@ -777,7 +776,7 @@ func (s *Wrapper) PrepareCallHierarchy(ctx context.Context, params *protocol.Cal
 }
 
 func (s *Wrapper) PrepareRename(ctx context.Context, params *protocol.PrepareRenameParams) (*protocol.PrepareRenameResult, error) {
-	s.logger.Info("PrepareRename", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("PrepareRename")
 	if s, ok := s.handler.(CanPrepareRename); !ok {
 		return nil, nil
 	} else {
@@ -786,7 +785,7 @@ func (s *Wrapper) PrepareRename(ctx context.Context, params *protocol.PrepareRen
 }
 
 func (s *Wrapper) PrepareTypeHierarchy(ctx context.Context, params *protocol.TypeHierarchyPrepareParams) ([]protocol.TypeHierarchyItem, error) {
-	s.logger.Info("PrepareTypeHierarchy", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("PrepareTypeHierarchy")
 	if s, ok := s.handler.(CanPrepareTypeHierarchy); !ok {
 		return nil, nil
 	} else {
@@ -795,7 +794,7 @@ func (s *Wrapper) PrepareTypeHierarchy(ctx context.Context, params *protocol.Typ
 }
 
 func (s *Wrapper) Progress(ctx context.Context, params *protocol.ProgressParams) error {
-	s.logger.Info("Progress", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Progress")
 	if s, ok := s.handler.(CanProgress); !ok {
 		return nil
 	} else {
@@ -804,7 +803,7 @@ func (s *Wrapper) Progress(ctx context.Context, params *protocol.ProgressParams)
 }
 
 func (s *Wrapper) RangeFormatting(ctx context.Context, params *protocol.DocumentRangeFormattingParams) ([]protocol.TextEdit, error) {
-	s.logger.Info("RangeFormatting", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("RangeFormatting")
 	if s, ok := s.handler.(CanRangeFormatting); !ok {
 		return nil, nil
 	} else {
@@ -813,7 +812,7 @@ func (s *Wrapper) RangeFormatting(ctx context.Context, params *protocol.Document
 }
 
 func (s *Wrapper) RangesFormatting(ctx context.Context, params *protocol.DocumentRangesFormattingParams) ([]protocol.TextEdit, error) {
-	s.logger.Info("RangesFormatting", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("RangesFormatting")
 	if s, ok := s.handler.(CanRangesFormatting); !ok {
 		return nil, nil
 	} else {
@@ -822,7 +821,7 @@ func (s *Wrapper) RangesFormatting(ctx context.Context, params *protocol.Documen
 }
 
 func (s *Wrapper) References(ctx context.Context, params *protocol.ReferenceParams) ([]protocol.Location, error) {
-	s.logger.Info("References", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("References")
 	if s, ok := s.handler.(CanReferences); !ok {
 		return nil, nil
 	} else {
@@ -831,7 +830,7 @@ func (s *Wrapper) References(ctx context.Context, params *protocol.ReferencePara
 }
 
 func (s *Wrapper) Rename(ctx context.Context, params *protocol.RenameParams) (*protocol.WorkspaceEdit, error) {
-	s.logger.Info("Rename", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Rename")
 	if s, ok := s.handler.(CanRename); !ok {
 		return nil, nil
 	} else {
@@ -840,7 +839,7 @@ func (s *Wrapper) Rename(ctx context.Context, params *protocol.RenameParams) (*p
 }
 
 func (s *Wrapper) Resolve(ctx context.Context, params *protocol.InlayHint) (*protocol.InlayHint, error) {
-	s.logger.Info("Resolve", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Resolve")
 	if s, ok := s.handler.(CanResolve); !ok {
 		return nil, nil
 	} else {
@@ -849,7 +848,7 @@ func (s *Wrapper) Resolve(ctx context.Context, params *protocol.InlayHint) (*pro
 }
 
 func (s *Wrapper) ResolveCodeAction(ctx context.Context, params *protocol.CodeAction) (*protocol.CodeAction, error) {
-	s.logger.Info("ResolveCodeAction", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("ResolveCodeAction")
 	if s, ok := s.handler.(CanResolveCodeAction); !ok {
 		return nil, nil
 	} else {
@@ -858,7 +857,7 @@ func (s *Wrapper) ResolveCodeAction(ctx context.Context, params *protocol.CodeAc
 }
 
 func (s *Wrapper) ResolveCodeLens(ctx context.Context, params *protocol.CodeLens) (*protocol.CodeLens, error) {
-	s.logger.Info("ResolveCodeLens", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("ResolveCodeLens")
 	if s, ok := s.handler.(CanResolveCodeLens); !ok {
 		return nil, nil
 	} else {
@@ -867,7 +866,7 @@ func (s *Wrapper) ResolveCodeLens(ctx context.Context, params *protocol.CodeLens
 }
 
 func (s *Wrapper) ResolveCompletionItem(ctx context.Context, params *protocol.CompletionItem) (*protocol.CompletionItem, error) {
-	s.logger.Info("ResolveCompletionItem", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("ResolveCompletionItem")
 	if s, ok := s.handler.(CanResolveCompletionItem); !ok {
 		return nil, nil
 	} else {
@@ -876,7 +875,7 @@ func (s *Wrapper) ResolveCompletionItem(ctx context.Context, params *protocol.Co
 }
 
 func (s *Wrapper) ResolveDocumentLink(ctx context.Context, params *protocol.DocumentLink) (*protocol.DocumentLink, error) {
-	s.logger.Info("ResolveDocumentLink", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("ResolveDocumentLink")
 	if s, ok := s.handler.(CanResolveDocumentLink); !ok {
 		return nil, nil
 	} else {
@@ -885,7 +884,7 @@ func (s *Wrapper) ResolveDocumentLink(ctx context.Context, params *protocol.Docu
 }
 
 func (s *Wrapper) ResolveWorkspaceSymbol(ctx context.Context, params *protocol.WorkspaceSymbol) (*protocol.WorkspaceSymbol, error) {
-	s.logger.Info("ResolveWorkspaceSymbol", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("ResolveWorkspaceSymbol")
 	if s, ok := s.handler.(CanResolveWorkspaceSymbol); !ok {
 		return nil, nil
 	} else {
@@ -894,7 +893,7 @@ func (s *Wrapper) ResolveWorkspaceSymbol(ctx context.Context, params *protocol.W
 }
 
 func (s *Wrapper) SelectionRange(ctx context.Context, params *protocol.SelectionRangeParams) ([]protocol.SelectionRange, error) {
-	s.logger.Info("SelectionRange", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("SelectionRange")
 	if s, ok := s.handler.(CanSelectionRange); !ok {
 		return nil, nil
 	} else {
@@ -903,7 +902,7 @@ func (s *Wrapper) SelectionRange(ctx context.Context, params *protocol.Selection
 }
 
 func (s *Wrapper) SemanticTokensFull(ctx context.Context, params *protocol.SemanticTokensParams) (*protocol.SemanticTokens, error) {
-	s.logger.Info("SemanticTokensFull", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("SemanticTokensFull")
 	if s, ok := s.handler.(CanSemanticTokensFull); !ok {
 		return nil, nil
 	} else {
@@ -912,7 +911,7 @@ func (s *Wrapper) SemanticTokensFull(ctx context.Context, params *protocol.Seman
 }
 
 func (s *Wrapper) SemanticTokensFullDelta(ctx context.Context, params *protocol.SemanticTokensDeltaParams) (interface{}, error) {
-	s.logger.Info("SemanticTokensFullDelta", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("SemanticTokensFullDelta")
 	if s, ok := s.handler.(CanSemanticTokensFullDelta); !ok {
 		return nil, nil
 	} else {
@@ -921,7 +920,7 @@ func (s *Wrapper) SemanticTokensFullDelta(ctx context.Context, params *protocol.
 }
 
 func (s *Wrapper) SemanticTokensRange(ctx context.Context, params *protocol.SemanticTokensRangeParams) (*protocol.SemanticTokens, error) {
-	s.logger.Info("SemanticTokensRange", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("SemanticTokensRange")
 	if s, ok := s.handler.(CanSemanticTokensRange); !ok {
 		return nil, nil
 	} else {
@@ -930,7 +929,7 @@ func (s *Wrapper) SemanticTokensRange(ctx context.Context, params *protocol.Sema
 }
 
 func (s *Wrapper) SetTrace(ctx context.Context, params *protocol.SetTraceParams) error {
-	s.logger.Info("SetTrace", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("SetTrace")
 	if s, ok := s.handler.(CanSetTrace); !ok {
 		return nil
 	} else {
@@ -939,7 +938,7 @@ func (s *Wrapper) SetTrace(ctx context.Context, params *protocol.SetTraceParams)
 }
 
 func (s *Wrapper) Shutdown(ctx context.Context) error {
-	s.logger.Info("Shutdown", slog.Any("ctx", ctx))
+	s.logger.Debug("Shutdown")
 	if s, ok := s.handler.(CanShutdown); !ok {
 		return nil
 	} else {
@@ -948,7 +947,7 @@ func (s *Wrapper) Shutdown(ctx context.Context) error {
 }
 
 func (s *Wrapper) SignatureHelp(ctx context.Context, params *protocol.SignatureHelpParams) (*protocol.SignatureHelp, error) {
-	s.logger.Info("SignatureHelp", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("SignatureHelp")
 	if s, ok := s.handler.(CanSignatureHelp); !ok {
 		return nil, nil
 	} else {
@@ -957,7 +956,7 @@ func (s *Wrapper) SignatureHelp(ctx context.Context, params *protocol.SignatureH
 }
 
 func (s *Wrapper) Subtypes(ctx context.Context, params *protocol.TypeHierarchySubtypesParams) ([]protocol.TypeHierarchyItem, error) {
-	s.logger.Info("Subtypes", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Subtypes")
 	if s, ok := s.handler.(CanSubtypes); !ok {
 		return nil, nil
 	} else {
@@ -966,7 +965,7 @@ func (s *Wrapper) Subtypes(ctx context.Context, params *protocol.TypeHierarchySu
 }
 
 func (s *Wrapper) Supertypes(ctx context.Context, params *protocol.TypeHierarchySupertypesParams) ([]protocol.TypeHierarchyItem, error) {
-	s.logger.Info("Supertypes", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Supertypes")
 	if s, ok := s.handler.(CanSupertypes); !ok {
 		return nil, nil
 	} else {
@@ -975,7 +974,7 @@ func (s *Wrapper) Supertypes(ctx context.Context, params *protocol.TypeHierarchy
 }
 
 func (s *Wrapper) Symbol(ctx context.Context, params *protocol.WorkspaceSymbolParams) ([]protocol.SymbolInformation, error) {
-	s.logger.Info("Symbol", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("Symbol")
 	if s, ok := s.handler.(CanSymbol); !ok {
 		return nil, nil
 	} else {
@@ -984,7 +983,7 @@ func (s *Wrapper) Symbol(ctx context.Context, params *protocol.WorkspaceSymbolPa
 }
 
 func (s *Wrapper) TextDocumentContent(ctx context.Context, params *protocol.TextDocumentContentParams) (*protocol.TextDocumentContentResult, error) {
-	s.logger.Info("TextDocumentContent", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("TextDocumentContent")
 	if s, ok := s.handler.(CanTextDocumentContent); !ok {
 		return nil, nil
 	} else {
@@ -993,7 +992,7 @@ func (s *Wrapper) TextDocumentContent(ctx context.Context, params *protocol.Text
 }
 
 func (s *Wrapper) TypeDefinition(ctx context.Context, params *protocol.TypeDefinitionParams) ([]protocol.Location, error) {
-	s.logger.Info("TypeDefinition", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("TypeDefinition")
 	if s, ok := s.handler.(CanTypeDefinition); !ok {
 		return nil, nil
 	} else {
@@ -1002,7 +1001,7 @@ func (s *Wrapper) TypeDefinition(ctx context.Context, params *protocol.TypeDefin
 }
 
 func (s *Wrapper) WillCreateFiles(ctx context.Context, params *protocol.CreateFilesParams) (*protocol.WorkspaceEdit, error) {
-	s.logger.Info("WillCreateFiles", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("WillCreateFiles")
 	if s, ok := s.handler.(CanWillCreateFiles); !ok {
 		return nil, nil
 	} else {
@@ -1011,7 +1010,7 @@ func (s *Wrapper) WillCreateFiles(ctx context.Context, params *protocol.CreateFi
 }
 
 func (s *Wrapper) WillDeleteFiles(ctx context.Context, params *protocol.DeleteFilesParams) (*protocol.WorkspaceEdit, error) {
-	s.logger.Info("WillDeleteFiles", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("WillDeleteFiles")
 	if s, ok := s.handler.(CanWillDeleteFiles); !ok {
 		return nil, nil
 	} else {
@@ -1020,7 +1019,7 @@ func (s *Wrapper) WillDeleteFiles(ctx context.Context, params *protocol.DeleteFi
 }
 
 func (s *Wrapper) WillRenameFiles(ctx context.Context, params *protocol.RenameFilesParams) (*protocol.WorkspaceEdit, error) {
-	s.logger.Info("WillRenameFiles", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("WillRenameFiles")
 	if s, ok := s.handler.(CanWillRenameFiles); !ok {
 		return nil, nil
 	} else {
@@ -1029,7 +1028,7 @@ func (s *Wrapper) WillRenameFiles(ctx context.Context, params *protocol.RenameFi
 }
 
 func (s *Wrapper) WillSave(ctx context.Context, params *protocol.WillSaveTextDocumentParams) error {
-	s.logger.Info("WillSave", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("WillSave")
 	if s, ok := s.handler.(CanWillSave); !ok {
 		return nil
 	} else {
@@ -1038,7 +1037,7 @@ func (s *Wrapper) WillSave(ctx context.Context, params *protocol.WillSaveTextDoc
 }
 
 func (s *Wrapper) WillSaveWaitUntil(ctx context.Context, params *protocol.WillSaveTextDocumentParams) ([]protocol.TextEdit, error) {
-	s.logger.Info("WillSaveWaitUntil", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("WillSaveWaitUntil")
 	if s, ok := s.handler.(CanWillSaveWaitUntil); !ok {
 		return nil, nil
 	} else {
@@ -1047,7 +1046,7 @@ func (s *Wrapper) WillSaveWaitUntil(ctx context.Context, params *protocol.WillSa
 }
 
 func (s *Wrapper) WorkDoneProgressCancel(ctx context.Context, params *protocol.WorkDoneProgressCancelParams) error {
-	s.logger.Info("WorkDoneProgressCancel", slog.Any("ctx", ctx), slog.Any("params", params))
+	s.logger.Debug("WorkDoneProgressCancel")
 	if s, ok := s.handler.(CanWorkDoneProgressCancel); !ok {
 		return nil
 	} else {

@@ -2517,7 +2517,8 @@ func (h *Handler) SemanticTokensFull(ctx context.Context, params *protocol.Seman
 			return nil, protocol.RequestCancelledError
 		}
 		if err := lex.NextToken(); err != nil {
-			h.logger.Info("SemanticContextFull", slog.Any("err", err), slog.Any("tok", lex.Token))
+			// Lexer errors and tokens can include the source line.
+			h.logger.Debug("Stopped semantic token scan on lexer error")
 			// A lexer error need not advance the cursor or set a token kind.
 			break
 		}
@@ -2585,8 +2586,6 @@ func (h *Handler) SemanticTokensFull(ctx context.Context, params *protocol.Seman
 		ResultID: fmt.Sprintf("%x", sha256.Sum256([]byte(s))),
 		Data:     data,
 	}
-
-	h.logger.Info("SemanticContextFull", slog.Any("result", result))
 
 	return result, err
 }
@@ -3130,8 +3129,6 @@ func (h *Handler) Initialize(ctx context.Context, params *protocol.ParamInitiali
 	})
 
 	h.supportedDefinitionLinkClient = lo.FromPtr(textDocument.Definition).LinkSupport
-
-	h.logger.Info("Initialize", slog.Any("params", params), slog.Any("tokenTypeMap", h.tokenTypeMap))
 
 	return &protocol.InitializeResult{
 		ServerInfo: &protocol.ServerInfo{
