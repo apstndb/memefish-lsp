@@ -1,5 +1,7 @@
 package lspabst
 
+//go:generate go run ./internal/gen
+
 import (
 	"log/slog"
 
