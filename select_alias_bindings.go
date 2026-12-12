@@ -14,6 +14,13 @@ type selectAliasBinding struct {
 	scope            map[string]*selectAliasBinding
 	ambiguous        bool
 	explicit         bool
+	topLevel         bool
+}
+
+func (binding *selectAliasBinding) canRenameLocally() bool {
+	// Nested and persisted outputs can have consumers outside the SELECT.
+	// Only a dedicated column binding can account for those references.
+	return binding.topLevel && binding.explicit && !binding.ambiguous
 }
 
 type selectAliasSite struct {
@@ -36,16 +43,27 @@ func extractSelectAliasIndex(
 	var result selectAliasIndex
 	processed := make(map[*ast.Select]struct{})
 	for _, statement := range statements {
+		var topLevel *ast.Select
+		if stmt, ok := statement.(*ast.QueryStatement); ok {
+			switch q := stmt.Query.(type) {
+			case *ast.Select:
+				topLevel = q
+			case *ast.Query:
+				if len(q.PipeOperators) == 0 {
+					topLevel, _ = q.Query.(*ast.Select)
+				}
+			}
+		}
 		inspectAST(statement, func(node ast.Node) bool {
 			switch node := node.(type) {
 			case *ast.Query:
 				if selectExpr, ok := node.Query.(*ast.Select); ok {
-					indexSelectResultAliases(index, selectExpr, node.OrderBy, tableAliases, &result)
+					indexSelectResultAliases(index, selectExpr, node.OrderBy, selectExpr == topLevel, tableAliases, &result)
 					processed[selectExpr] = struct{}{}
 				}
 			case *ast.Select:
 				if _, ok := processed[node]; !ok {
-					indexSelectResultAliases(index, node, nil, tableAliases, &result)
+					indexSelectResultAliases(index, node, nil, node == topLevel, tableAliases, &result)
 					processed[node] = struct{}{}
 				}
 			}
@@ -59,6 +77,7 @@ func indexSelectResultAliases(
 	index textIndex,
 	selectExpr *ast.Select,
 	orderBy *ast.OrderBy,
+	topLevel bool,
 	tableAliases aliasIndex,
 	result *selectAliasIndex,
 ) {
@@ -74,6 +93,7 @@ func indexSelectResultAliases(
 			declarationRange: nodeRange(index, ident),
 			scope:            scope,
 			explicit:         explicit,
+			topLevel:         topLevel,
 		}
 		result.bindings = append(result.bindings, binding)
 		result.sites = append(result.sites, selectAliasSite{

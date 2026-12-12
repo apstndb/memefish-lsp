@@ -76,8 +76,21 @@ func TestColumnRenameRefusesUnboundConsumers(t *testing.T) {
 		"WITH T AS (SELECT 1 AS Old) SELECT T.Old FROM T",
 		"SELECT Old FROM (SELECT 1 AS Old) AS t",
 		"WITH T AS (SELECT 1 AS Old) SELECT t.Old FROM T AS t ORDER BY t.Old",
+		"WITH T AS (SELECT 1 AS Old, 2) SELECT Old FROM T",
+		"WITH T AS (SELECT 1 AS Old ORDER BY Old) SELECT Old FROM T",
+		"SELECT Old FROM (SELECT 1 AS Old)",
+		"CREATE VIEW V SQL SECURITY INVOKER AS SELECT 1 AS Old; SELECT Old FROM V",
 	} {
 		t.Run(sql, func(t *testing.T) { assertUnsafeRenameRefused(t, sql, "AS Old", "Old") })
+	}
+}
+
+func TestSelectAliasRenameScope(t *testing.T) {
+	assertUnsafeRenameRefused(t, "WITH T AS (SELECT 1 AS Old ORDER BY Old) SELECT Old FROM T", "ORDER BY Old", "Old")
+	h, pos := renameRegressionDocument(t, "WITH T AS (SELECT 1 AS Id) SELECT Id AS Old FROM T ORDER BY Old", "AS Old", "Old")
+	edit, err := h.Rename(context.Background(), &protocol.RenameParams{TextDocumentPositionParams: pos, NewName: "Renamed"})
+	if err != nil || edit == nil || len(edit.Changes[renameRegressionURI]) != 2 {
+		t.Fatalf("top-level alias rename = %#v, %v", edit, err)
 	}
 }
 
