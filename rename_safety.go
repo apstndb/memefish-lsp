@@ -72,6 +72,11 @@ func (h *Handler) aliasRenameCompleteLocked(path, text string, binding *aliasBin
 }
 
 func relationRenameComplete(lex *sourceLexer, target string, sites []tableRefactorSite, ctes cteIndex) bool {
+	// The collectors separately reject ambiguous and unsupported relation sites.
+	// Only a document with a bound site can use its implicit range variable.
+	if len(sites) == 0 {
+		return true
+	}
 	known := make([]protocol.Range, 0, len(sites)+len(ctes.sites))
 	for _, site := range sites {
 		known = append(known, site.Range)
@@ -82,6 +87,26 @@ func relationRenameComplete(lex *sourceLexer, target string, sites []tableRefact
 	}
 	return nameOccurrencesCovered(newLexer(lex.File.FilePath, lex.File.Buffer), target,
 		lex.index.rangeByByteOffsets(0, len(lex.File.Buffer)), known)
+}
+
+func (h *Handler) mayHideRelationLocked(path, target string) bool {
+	snapshot := h.documents[path]
+	if snapshot == nil || snapshot.parseErr == nil {
+		return false
+	}
+	// Recovery can omit references. Quoted identifiers can also spell the
+	// target using escape sequences, so a raw name search alone is insufficient.
+	if strings.Contains(snapshot.text, "`") && strings.Contains(snapshot.text, "\\") {
+		return true
+	}
+	for word := range strings.FieldsFuncSeq(snapshot.text, func(r rune) bool {
+		return r > 127 || !isIdentChar(byte(r))
+	}) {
+		if strings.EqualFold(word, target) {
+			return true
+		}
+	}
+	return false
 }
 
 func (h *Handler) columnRenameCompleteLocked(path, text, name string, declaration protocol.Range, references []protocol.Range) bool {

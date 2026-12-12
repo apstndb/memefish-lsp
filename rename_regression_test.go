@@ -114,3 +114,45 @@ func TestRelationRenameRejectsCTECapture(t *testing.T) {
 		t.Fatalf("independent CTE blocked rename: %#v, %v", edit, err)
 	}
 }
+
+func TestRelationRenameAcrossDocuments(t *testing.T) {
+	for _, ddl := range []string{"CREATE TABLE Accounts (Id INT64) PRIMARY KEY(Id)", "CREATE VIEW Accounts SQL SECURITY INVOKER AS SELECT 1 AS Id"} {
+		for _, tc := range []struct {
+			other   string
+			safe    bool
+			invalid bool
+		}{
+			{"SELECT 1 AS Accounts", true, false},
+			{"SELECT Accounts FROM Other", true, false},
+			{"SELECT '", true, true},
+			{"SELECT AccountsId, '", true, true},
+			{"SELECT Accounts.Id FROM Accounts", false, false},
+			{"SELECT * FROM `Accounts`", false, false},
+			{"SELECT * FROM F(TABLE Accounts)", false, false},
+			{"BROKEN Accounts", false, true},
+			{"SELECT ' FROM accounts", false, true},
+		} {
+			t.Run(ddl+"/"+tc.other, func(t *testing.T) {
+				h, pos := renameRegressionDocument(t, ddl+"; SELECT * FROM Accounts", "Accounts", "Accounts")
+				other := parseDocumentSnapshot("/other.sql", tc.other, 1, 0, documentOriginOpen)
+				if !h.installDocumentSnapshot(other) {
+					t.Fatal("failed to install second document")
+				}
+				if tc.invalid != (other.parseErr != nil) {
+					t.Fatalf("unexpected parse result: %v", other.parseErr)
+				}
+				prep, err := h.PrepareRename(t.Context(), &protocol.PrepareRenameParams{TextDocumentPositionParams: pos})
+				if err != nil || (prep != nil) != tc.safe {
+					t.Errorf("prepare = %#v, %v, want safe=%t", prep, err, tc.safe)
+				}
+				edit, err := h.Rename(t.Context(), &protocol.RenameParams{TextDocumentPositionParams: pos, NewName: "Customers"})
+				if err != nil || (edit != nil) != tc.safe {
+					t.Fatalf("rename = %#v, %v, want safe=%t", edit, err, tc.safe)
+				}
+				if edit != nil && (len(edit.Changes) != 1 || len(edit.Changes[renameRegressionURI]) != 2) {
+					t.Fatalf("expected just the declaration and its reference, got %#v", edit)
+				}
+			})
+		}
+	}
+}

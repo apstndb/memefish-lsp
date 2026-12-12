@@ -91,7 +91,7 @@ func (h *Handler) tableRefactorPlan(name string) (*tableRefactorPlan, bool) {
 	for path, stmts := range h.parsedMap {
 		lex := newLexer(path, string(h.fileToContentMap[path]))
 		sites, declarationCount, documentSafe := collectTableRefactorSites(lex, stmts, name)
-		if !documentSafe {
+		if !documentSafe || h.mayHideRelationLocked(path, name) {
 			safe = false
 		}
 		if len(sites) == 0 {
@@ -189,6 +189,10 @@ func collectTableRefactorSites(lex *sourceLexer, stmts []ast.Statement, target s
 					safe = false
 				} else {
 					addIdent(n.Table)
+				}
+			case *ast.TableArg:
+				if pathContainsTarget(n.Name) {
+					safe = false
 				}
 			case *ast.PathTableExpr:
 				// Memefish cannot distinguish a named-schema table from an

@@ -65,7 +65,7 @@ func (h *Handler) viewRefactorPlan(name string) (*viewRefactorPlan, bool) {
 			h.cteIndexLocked(path, text),
 			name,
 		)
-		if !documentSafe {
+		if !documentSafe || h.mayHideRelationLocked(path, name) {
 			safe = false
 		}
 		if len(sites) == 0 {
@@ -146,6 +146,10 @@ func collectViewRefactorSites(
 			addPath(node.Name, false)
 		case *ast.TableName:
 			addIdent(node.Table)
+		case *ast.TableArg:
+			if samePath(node.Name) {
+				safe = false
+			}
 		case *ast.PathTableExpr:
 			for _, ident := range node.Path.Idents {
 				if sameIdent(ident) {
