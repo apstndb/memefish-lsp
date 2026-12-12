@@ -2167,11 +2167,23 @@ func (h *Handler) Hover(ctx context.Context, params *protocol.HoverParams) (resu
 
 	path := params.TextDocument.URI.Path()
 	text := string(h.fileToContentMap[path])
-	if h.selectAliasIndexLocked(path, text).ambiguousAtPosition(params.Position) {
+	selectAliases := h.selectAliasIndexLocked(path, text)
+	if selectAliases.ambiguousAtPosition(params.Position) {
 		return nil, nil
 	}
 	lex := newLexer(path, text)
-	if member, ok := h.aliasIndexLocked(path, text).memberAtPosition(params.Position); ok {
+	ctes := h.cteIndexLocked(path, text)
+	if _, ok := ctes.siteAtPosition(params.Position); ok {
+		return nil, nil
+	}
+	member, bound := h.aliasIndexLocked(path, text).memberAtPosition(params.Position)
+	if !bound {
+		if site, ok := selectAliases.siteAtPosition(params.Position); ok && site.binding.explicit {
+			return nil, nil
+		}
+		member, bound = hoverColumnAtPosition(lex, h.parsedMap[path], ctes, params.Position)
+	}
+	if bound {
 		if column, ok := member.binding.sourceCTE.column(member.name); ok {
 			return &protocol.Hover{
 				Contents: protocol.MarkupContent{
@@ -2183,10 +2195,14 @@ func (h *Handler) Hover(ctx context.Context, params *protocol.HoverParams) (resu
 			}, nil
 		}
 		if column, ok := member.binding.derivedColumn(member.name); ok {
+			name := member.name
+			if member.binding.name != "" {
+				name = member.binding.name + "." + name
+			}
 			return &protocol.Hover{
 				Contents: protocol.MarkupContent{
 					Kind: protocol.Markdown,
-					Value: "**Derived column** `" + member.binding.name + "." + member.name +
+					Value: "**Derived column** `" + name +
 						"`\n\n```sql\n" + column.sql + "\n```",
 				},
 				Range: member.range_,
@@ -2242,22 +2258,75 @@ func (h *Handler) Hover(ctx context.Context, params *protocol.HoverParams) (resu
 		}
 	}
 
-	columnName, columnRange, ok := identifierAtPositionWithRange(path, text, params.Position)
-	if !ok {
-		return nil, nil
+	return nil, nil
+}
+
+// Resolve a column against the innermost single source. Explicit alias
+// members (including joins) are handled by the alias index before this.
+func hoverColumnAtPosition(lex *sourceLexer, stmts []ast.Statement, ctes cteIndex, pos protocol.Position) (aliasMemberSite, bool) {
+	var source ast.TableExpr
+	var qualifier, tableName string
+	var ident *ast.Ident
+	for _, elem := range findNodesByPos(lex, stmts, pos) {
+		switch n := elem.Node.(type) {
+		case *ast.Query:
+			source = nil
+			// ORDER BY belongs to Query, outside the Select's range.
+			if sel, ok := n.Query.(*ast.Select); ok && sel.From != nil && n.OrderBy != nil && rangeIncludesPosition(nodeRange(lex.index, n.OrderBy), pos) {
+				source = sel.From.Source
+			}
+		case *ast.Select:
+			source = nil
+			if n.From != nil {
+				source = n.From.Source
+			}
+		case *ast.CreateTable:
+			tableName = pathName(n.Name)
+		case *ast.ColumnDef:
+			if tableName != "" && n.Name != nil && rangeIncludesPosition(nodeRange(lex.index, n.Name), pos) {
+				return aliasMemberSite{
+					binding: &aliasBinding{sourceTableName: tableName},
+					name:    identName(n.Name),
+					range_:  nodeRange(lex.index, n.Name),
+				}, true
+			}
+		case *ast.AsAlias, *ast.TableName, *ast.PathTableExpr, *ast.SelectorExpr:
+			return aliasMemberSite{}, false
+		case *ast.Path:
+			if len(n.Idents) != 2 || !rangeIncludesPosition(nodeRange(lex.index, n.Idents[1]), pos) {
+				return aliasMemberSite{}, false
+			}
+			qualifier = identName(n.Idents[0])
+		case *ast.Ident:
+			ident = n
+		}
 	}
-	matches := h.columnDefinitionMatches(columnName)
-	if len(matches) != 1 {
-		return nil, nil
+	if ident == nil || source == nil {
+		return aliasMemberSite{}, false
 	}
-	match := matches[0]
-	return &protocol.Hover{
-		Contents: protocol.MarkupContent{
-			Kind:  protocol.Markdown,
-			Value: "**Column** `" + match.TableName + "." + columnName + "`\n\n```sql\n" + displaySQL(match.Column) + "\n```",
-		},
-		Range: columnRange,
-	}, nil
+	var binding aliasBinding
+	switch src := source.(type) {
+	case *ast.TableName:
+		if qualifier != "" && (src.As != nil || !strings.EqualFold(qualifier, identName(src.Table))) {
+			return aliasMemberSite{}, false
+		}
+		if cte, ok := ctes.bindingForReference(nodeRange(lex.index, src.Table)); ok {
+			binding.sourceCTE = cte
+		} else {
+			binding.sourceTableName = identName(src.Table)
+		}
+	case *ast.SubQueryTableExpr:
+		if qualifier != "" {
+			return aliasMemberSite{}, false
+		}
+		if src.As != nil {
+			binding.name = identName(src.As.Alias)
+		}
+		binding.sourceColumns, binding.sourceShapeKnown = extractQueryColumnFacts(lex.index, src.Query)
+	default:
+		return aliasMemberSite{}, false
+	}
+	return aliasMemberSite{binding: &binding, name: ident.Name, range_: nodeRange(lex.index, ident)}, true
 }
 
 type pathElem struct {
