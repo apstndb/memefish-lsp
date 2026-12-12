@@ -94,6 +94,41 @@ func TestCancelPreemptsQueuedRequests(t *testing.T) {
 	}
 }
 
+func TestTransportQueuedCancellation(t *testing.T) {
+	c, s, ctx := testTransport(t)
+	cancelled := make(chan struct{})
+	cancel := s.cancel
+	s.cancel = func(id jsonrpc2.ID) {
+		cancel(id)
+		close(cancelled)
+	}
+
+	// Hold the first request in the handler until the preempter has
+	// cancelled the second one. No timing assumptions about queue delivery.
+	first, second := func() (*jsonrpc2.AsyncCall, *jsonrpc2.AsyncCall) {
+		s.handler.fileContentMu.Lock()
+		defer s.handler.fileContentMu.Unlock()
+		first := c.Call(ctx, "textDocument/documentSymbol", &protocol.DocumentSymbolParams{})
+		second := c.Call(ctx, "textDocument/documentSymbol", &protocol.DocumentSymbolParams{})
+		if err := c.Notify(ctx, "$/cancelRequest", map[string]any{"id": second.ID().Raw()}); err != nil {
+			t.Fatal(err)
+		}
+		select {
+		case <-cancelled:
+		case <-ctx.Done():
+			t.Fatal(ctx.Err())
+		}
+		return first, second
+	}()
+	var result any
+	if err := first.Await(ctx, &result); err != nil {
+		t.Fatal(err)
+	}
+	if err := second.Await(ctx, &result); rpcErrorCode(t, err) != -32800 {
+		t.Fatalf("queued cancellation = %v, want RequestCancelled (-32800)", err)
+	}
+}
+
 func TestTransportShutdownReturnsNullAndRejectsRequests(t *testing.T) {
 	c, _, ctx := testTransport(t)
 	var result json.RawMessage

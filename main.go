@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log"
 	"log/slog"
@@ -70,6 +71,25 @@ func New(ctx context.Context) (*Server, func() error) {
 	}
 }
 
+type lspFramer struct{ jsonrpc2.Framer }
+
+func (f lspFramer) Writer(w io.Writer) jsonrpc2.Writer {
+	return lspWriter{f.Framer.Writer(w)}
+}
+
+type lspWriter struct{ jsonrpc2.Writer }
+
+func (w lspWriter) Write(ctx context.Context, msg jsonrpc2.Message) (int64, error) {
+	// x/exp/jsonrpc2 replies to cancelled queued calls without invoking the
+	// handler. Translate context.Canceled before it becomes wire error code 0.
+	if resp, ok := msg.(*jsonrpc2.Response); ok && errors.Is(resp.Error, context.Canceled) {
+		translated := *resp
+		translated.Error = protocol.RequestCancelledError
+		msg = &translated
+	}
+	return w.Writer.Write(ctx, msg)
+}
+
 func (s *Server) Bind(_ context.Context, conn *jsonrpc2.Connection) (jsonrpc2.ConnectionOptions, error) {
 	// Bind runs before requests can arrive, including initialize and cancellation.
 	s.cancel = conn.Cancel
@@ -81,6 +101,7 @@ func (s *Server) Bind(_ context.Context, conn *jsonrpc2.Connection) (jsonrpc2.Co
 		return nil, jsonrpc2.ErrMethodNotFound
 	}))
 	return jsonrpc2.ConnectionOptions{
+		Framer:    lspFramer{jsonrpc2.HeaderFramer()},
 		Preempter: s,
 		Handler: jsonrpc2.HandlerFunc(func(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			result, err := dispatch.Handle(ctx, req)
